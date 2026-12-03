@@ -3,38 +3,74 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>StackScope — C0 Virtual Machine & Time-Travel Debugger</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <title>StackScope — C0 Bytecode VM Time-Travel Debugger</title>
   <style>
     :root {
-      --bg-canvas: #09090b;
-      --bg-panel: #121215;
-      --bg-panel-header: #18181b;
-      --bg-hover: #1f1f23;
-      --border-subtle: #27272a;
-      --border-strong: #3f3f46;
-      --text-primary: #f4f4f5;
-      --text-secondary: #a1a1aa;
-      --text-muted: #71717a;
-      
-      /* High-contrast functional accents */
-      --accent-signal: #ff4d00;      /* Safety Blaze Orange */
-      --accent-cyan: #06b6d4;        /* Signal Cyan */
-      --accent-amber: #f59e0b;       /* Memory Address Amber */
-      --accent-emerald: #10b981;     /* Verified Execution Emerald */
-      
-      --font-mono: 'Geist Mono', monospace;
-      --font-sans: 'Geist', -apple-system, sans-serif;
+      /* Surface ramp (3 elevations) */
+      --surface-bg: #111317;
+      --surface-panel: #171a20;
+      --surface-raised: #1f232b;
+      --surface-hover: #272c36;
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+
+      /* Text hierarchy (WCAG AA compliant on #171a20 / #1f232b) */
+      --text-primary: #eceef2;
+      --text-secondary: #b0b7c3;
+      --text-muted: #868e9c;
+
+      /* Single execution accent */
+      --accent: #58a6ff;
+      --accent-hover: #79b8ff;
+      --accent-soft: rgba(88, 166, 255, 0.12);
+      --accent-ink: #0b1220;
+
+      /* Muted semantic type palette */
+      --type-int: #7aa2d4;
+      --type-bool: #8bb89f;
+      --type-char: #c4a47c;
+      --type-str: #b497bd;
+      --type-ptr: #c9a25e;
+      --type-arr: #7fb5b0;
+      --type-struct: #a79bc2;
+
+      /* Desaturated change highlights */
+      --change-add: #52a670;
+      --change-add-bg: rgba(82, 166, 112, 0.16);
+      --change-remove: #c26d6d;
+      --change-remove-bg: rgba(194, 109, 109, 0.16);
+
+      /* Type scale */
+      --font-mono: 'JetBrains Mono', 'IBM Plex Mono', 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+
+      --text-xs: 0.75rem;      /* 12px */
+      --text-sm: 0.8125rem;    /* 13px */
+      --text-base: 0.875rem;   /* 14px */
+      --text-md: 1rem;         /* 16px */
+      --text-lg: 1.25rem;      /* 20px */
+
+      --radius-sm: 4px;
+      --radius-md: 6px;
+      --anim-dur: 180ms;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+    }
 
     body {
-      background: var(--bg-canvas);
+      background: var(--surface-bg);
       color: var(--text-primary);
       font-family: var(--font-sans);
+      font-size: var(--text-base);
+      line-height: 1.45;
       display: flex;
       flex-direction: column;
       height: 100vh;
@@ -42,10 +78,15 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Top Control Bar */
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Header */
     header {
-      background: var(--bg-panel-header);
-      border-bottom: 1px solid var(--border-subtle);
+      background: var(--surface-panel);
+      border-bottom: 1px solid var(--border-hairline);
       padding: 8px 16px;
       display: flex;
       align-items: center;
@@ -57,557 +98,841 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
+      min-width: 0;
     }
 
     .brand-title {
       font-family: var(--font-mono);
-      font-size: 0.95rem;
+      font-size: var(--text-md);
       font-weight: 700;
-      letter-spacing: 0.5px;
       color: var(--text-primary);
+      letter-spacing: -0.02em;
     }
 
-    .brand-badge {
-      font-family: var(--font-mono);
-      font-size: 0.65rem;
-      font-weight: 700;
-      color: var(--accent-signal);
-      border: 1px solid var(--accent-signal);
-      padding: 1px 5px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
+    .brand-sub {
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+      white-space: nowrap;
     }
 
     .header-actions {
       display: flex;
       align-items: center;
       gap: 8px;
-    }
-
-    select, button {
-      background: var(--bg-panel);
-      color: var(--text-primary);
-      border: 1px solid var(--border-subtle);
-      border-radius: 2px;
-      padding: 5px 10px;
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: border-color 0.1s ease, background 0.1s ease;
-    }
-
-    select:hover, button:hover {
-      border-color: var(--border-strong);
-      background: var(--bg-hover);
-    }
-
-    select:focus, button:focus {
-      outline: none;
-      border-color: var(--accent-signal);
-    }
-
-    button.btn-accent {
-      background: var(--accent-signal);
-      border-color: var(--accent-signal);
-      color: #000;
-      font-weight: 700;
-    }
-
-    button.btn-accent:hover {
-      background: #ff6422;
-      border-color: #ff6422;
-    }
-
-    .telemetry-tag {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      font-weight: 600;
-      padding: 3px 8px;
-      border: 1px solid var(--border-subtle);
-      background: var(--bg-canvas);
-      color: var(--text-secondary);
-      border-radius: 2px;
-    }
-
-    .telemetry-tag.active {
-      color: var(--accent-cyan);
-      border-color: var(--accent-cyan);
-    }
-
-    .telemetry-tag.finished {
-      color: var(--accent-emerald);
-      border-color: var(--accent-emerald);
-    }
-
-    /* Execution Mechanics Console (Pedagogical Narrative) */
-    .mechanics-strip {
-      background: var(--bg-panel);
-      border-bottom: 1px solid var(--border-subtle);
-      padding: 10px 16px;
-      display: grid;
-      grid-template-columns: 1fr 340px;
-      gap: 16px;
-      align-items: center;
-      flex-shrink: 0;
-      border-left: 3px solid var(--accent-signal);
-    }
-
-    .mechanics-main {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      overflow: hidden;
-    }
-
-    .mechanics-headline {
-      display: flex;
-      align-items: center;
-      gap: 10px;
       flex-wrap: wrap;
     }
 
-    .mechanics-title {
-      font-size: 0.88rem;
-      font-weight: 700;
-      color: var(--text-primary);
-      letter-spacing: -0.2px;
-    }
-
-    .mechanics-transition {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      font-weight: 600;
-      color: var(--accent-cyan);
-      border: 1px solid rgba(6, 182, 212, 0.35);
-      background: rgba(6, 182, 212, 0.08);
-      padding: 1px 6px;
-      border-radius: 2px;
-    }
-
-    .mechanics-desc {
-      font-size: 0.8rem;
-      line-height: 1.4;
+    .field-label {
+      font-size: var(--text-sm);
       color: var(--text-secondary);
     }
 
-    .mechanics-desc strong {
+    select, button {
+      background: var(--surface-raised);
       color: var(--text-primary);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      padding: 5px 10px;
+      font-family: var(--font-sans);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    select {
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+    }
+
+    select:hover, button:hover {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    button.btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
       font-weight: 600;
     }
 
-    .mechanics-desc code {
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      background: var(--bg-canvas);
-      padding: 1px 4px;
-      border: 1px solid var(--border-subtle);
-      border-radius: 2px;
-      color: var(--accent-amber);
+    button.btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
     }
 
-    .mechanics-callout {
-      border: 1px solid var(--border-subtle);
-      background: var(--bg-canvas);
-      padding: 8px 12px;
-      border-radius: 2px;
+    .status-chip {
       font-family: var(--font-mono);
-      font-size: 0.72rem;
-      line-height: 1.35;
-      color: var(--accent-amber);
+      font-size: var(--text-xs);
+      color: var(--text-secondary);
+      background: var(--surface-raised);
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      white-space: nowrap;
     }
 
-    .mechanics-callout-header {
-      font-size: 0.65rem;
+    .status-chip.halted {
+      color: var(--change-add);
+      background: var(--change-add-bg);
+    }
+
+    /* Current Instruction Card */
+    .instruction-card {
+      background: var(--surface-panel);
+      border-bottom: 1px solid var(--border-hairline);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .instruction-left {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .instruction-mnemonic {
+      font-family: var(--font-mono);
+      font-size: var(--text-md);
       font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: var(--text-muted);
-      margin-bottom: 2px;
+      color: var(--accent);
+      white-space: nowrap;
     }
 
-    /* Main Execution Grid */
+    .instruction-effect {
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
+      background: var(--surface-raised);
+      padding: 2px 8px;
+      border-radius: var(--radius-sm);
+      white-space: nowrap;
+    }
+
+    .instruction-desc {
+      font-size: var(--text-base);
+      color: var(--text-primary);
+      min-width: 0;
+    }
+
+    .instruction-desc code {
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      background: var(--surface-raised);
+      padding: 1px 5px;
+      border-radius: 3px;
+      color: var(--text-primary);
+    }
+
+    /* Main Workspace Grid */
     main {
       flex: 1;
       display: grid;
-      grid-template-columns: 290px 1fr 340px;
-      gap: 8px;
-      padding: 8px 16px;
+      grid-template-columns: minmax(280px, 340px) minmax(360px, 1fr) minmax(260px, 340px);
+      gap: 10px;
+      padding: 10px 16px;
       min-height: 0;
+      min-width: 0;
+      max-width: 2200px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    main > * {
+      min-height: 0;
+      min-width: 0;
     }
 
     .panel {
-      background: var(--bg-panel);
-      border: 1px solid var(--border-subtle);
-      border-radius: 2px;
+      background: var(--surface-panel);
+      border-radius: var(--radius-md);
       display: flex;
       flex-direction: column;
       overflow: hidden;
       min-height: 0;
+      min-width: 0;
     }
 
     .panel-header {
-      background: var(--bg-panel-header);
-      padding: 6px 12px;
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      color: var(--text-secondary);
-      border-bottom: 1px solid var(--border-subtle);
+      background: var(--surface-raised);
+      padding: 8px 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       flex-shrink: 0;
     }
 
-    .panel-header-sub {
-      font-size: 0.68rem;
-      font-weight: 500;
+    .panel-title {
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .panel-meta {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
       color: var(--text-muted);
     }
 
     .panel-body {
-      padding: 8px;
+      padding: 10px;
       overflow-y: auto;
+      overflow-x: hidden;
       flex: 1;
+      min-height: 0;
+      min-width: 0;
       font-family: var(--font-mono);
-      font-size: 0.8rem;
+      font-size: var(--text-base);
     }
 
-    /* Disassembly Listing */
+    /* Disassembly Panel */
     .fn-tabs-bar {
-      padding: 4px 8px;
-      background: var(--bg-canvas);
-      border-bottom: 1px solid var(--border-subtle);
+      padding: 6px 10px 0;
+      background: var(--surface-raised);
       display: flex;
       gap: 4px;
       overflow-x: auto;
       flex-shrink: 0;
+      border-bottom: 1px solid var(--border-hairline);
     }
 
     .fn-tab-btn {
       background: transparent;
       border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
       color: var(--text-muted);
-      padding: 2px 6px;
-      font-size: 0.72rem;
-      border-radius: 2px;
+      padding: 5px 10px;
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
       cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .fn-tab-btn:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.04);
     }
 
     .fn-tab-btn.active {
       color: var(--text-primary);
-      border-color: var(--border-strong);
-      background: var(--bg-panel);
+      background: var(--surface-panel);
+      border-color: var(--border-hairline);
       font-weight: 600;
+      position: relative;
+      top: 1px;
+      padding-bottom: 6px;
     }
 
     .fn-meta-strip {
-      padding: 3px 10px;
-      background: var(--bg-canvas);
-      border-bottom: 1px solid var(--border-subtle);
+      padding: 5px 12px;
+      background: var(--surface-panel);
+      border-bottom: 1px solid var(--border-hairline);
       display: flex;
       justify-content: space-between;
       font-family: var(--font-mono);
-      font-size: 0.65rem;
+      font-size: var(--text-xs);
       color: var(--text-muted);
       flex-shrink: 0;
+    }
+
+    .asm-list {
+      padding: 6px 0;
     }
 
     .asm-row {
       display: flex;
       align-items: center;
-      padding: 2px 6px;
-      font-size: 0.75rem;
-      border-radius: 2px;
-      border-left: 2px solid transparent;
-      cursor: default;
+      gap: 8px;
+      padding: 4px 10px;
+      font-size: var(--text-base);
+      border-left: 3px solid transparent;
+      min-width: 0;
     }
 
     .asm-row:hover {
-      background: var(--bg-hover);
+      background: var(--surface-raised);
     }
 
     .asm-row.active {
-      background: rgba(255, 77, 0, 0.12);
-      border-left-color: var(--accent-signal);
-      color: #fff;
+      background: var(--accent-soft);
+      border-left-color: var(--accent);
+      color: var(--text-primary);
       font-weight: 600;
+    }
+
+    .asm-gutter {
+      width: 14px;
+      flex-shrink: 0;
+      text-align: center;
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+    }
+
+    .asm-row.active .asm-gutter {
+      color: var(--accent);
     }
 
     .asm-pc {
       color: var(--text-muted);
-      width: 44px;
-      font-size: 0.72rem;
+      width: 56px;
+      flex-shrink: 0;
+      font-size: var(--text-sm);
     }
 
     .asm-row.active .asm-pc {
-      color: var(--accent-signal);
+      color: var(--accent);
     }
 
     .asm-mnemonic {
       color: var(--text-secondary);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
     }
 
     .asm-row.active .asm-mnemonic {
       color: var(--text-primary);
     }
 
-    /* Stacks Split */
+    .asm-resolved {
+      color: var(--text-muted);
+      font-size: var(--text-xs);
+      flex-shrink: 0;
+    }
+
+    /* Center Split: Operand Stack + Resizable Splitter + Call Stack */
     .center-split {
-      display: grid;
-      grid-template-rows: 1fr 1fr;
-      gap: 8px;
+      display: flex;
+      flex-direction: column;
       height: 100%;
+      min-height: 0;
+      min-width: 0;
+    }
+
+    .operand-panel {
+      flex: 1 1 auto;
+      min-height: 80px;
+    }
+
+    .call-panel {
+      flex: 0 0 auto;
+      height: 280px;
+      min-height: 80px;
+    }
+
+    .splitter-h {
+      height: 10px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: row-resize;
+      user-select: none;
+      touch-action: none;
+      border-radius: var(--radius-sm);
+    }
+
+    .splitter-h::before {
+      content: '';
+      width: 40px;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--border-strong);
+      transition: background 0.12s ease, width 0.12s ease;
+    }
+
+    .splitter-h:hover::before,
+    .splitter-h:focus-visible::before,
+    .splitter-h.dragging::before {
+      background: var(--accent);
+      width: 64px;
     }
 
     /* Operand Stack */
     .stack-rack {
       display: flex;
-      flex-direction: column-reverse;
-      gap: 4px;
-      min-height: 100%;
-      justify-content: flex-start;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      min-height: 0;
+      flex: 1;
+      padding: 10px;
+    }
+
+    .stack-rack > .stack-cell:first-child,
+    .stack-rack > .null-state:first-child {
+      margin-top: auto;
     }
 
     .stack-cell {
-      background: var(--bg-canvas);
-      border: 1px solid var(--border-subtle);
-      border-radius: 2px;
-      padding: 6px 10px;
+      background: var(--surface-raised);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      transition: border-color 0.1s ease;
+      gap: 10px;
+      flex-shrink: 0;
+      border-left: 3px solid transparent;
     }
 
     .stack-cell.top-cell {
-      border-color: var(--accent-signal);
-      border-left: 3px solid var(--accent-signal);
+      border-left-color: var(--accent);
+      background: #232934;
     }
 
-    .stack-cell.linked, .heap-card.linked, .local-field.linked {
-      border-color: var(--accent-amber) !important;
-      background: rgba(245, 158, 11, 0.1) !important;
+    .stack-cell-left {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      min-width: 0;
     }
 
-    @keyframes flash-pulse {
-      0% { background: rgba(255, 77, 0, 0.45) !important; border-color: var(--accent-signal) !important; }
-      100% { }
-    }
-
-    .flash-change {
-      animation: flash-pulse 0.45s ease-out;
-    }
-
-    .keyboard-legend {
+    .stack-idx {
       font-family: var(--font-mono);
-      font-size: 0.68rem;
+      font-size: var(--text-xs);
       color: var(--text-muted);
-      border: 1px solid var(--border-subtle);
-      background: var(--bg-canvas);
-      padding: 3px 8px;
-      border-radius: 2px;
-      white-space: nowrap;
-    }
-
-    .keyboard-legend span {
-      color: var(--text-secondary);
-      font-weight: 600;
-      margin-right: 4px;
+      width: 28px;
+      flex-shrink: 0;
     }
 
     .stack-val-text {
+      font-family: var(--font-mono);
+      font-size: var(--text-lg);
       font-weight: 700;
       color: var(--text-primary);
-    }
-
-    .tag-pill {
-      font-family: var(--font-mono);
-      font-size: 0.65rem;
-      font-weight: 700;
-      padding: 1px 5px;
-      border-radius: 2px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    .tag-int {
-      color: var(--accent-cyan);
-      border: 1px solid rgba(6, 182, 212, 0.4);
-      background: rgba(6, 182, 212, 0.08);
-    }
-
-    .tag-ptr {
-      color: var(--accent-amber);
-      border: 1px solid rgba(245, 158, 11, 0.4);
-      background: rgba(245, 158, 11, 0.08);
-    }
-
-    /* Call Stack Frames */
-    .frame-box {
-      background: var(--bg-canvas);
-      border: 1px solid var(--border-subtle);
-      border-radius: 2px;
-      margin-bottom: 6px;
       overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stack-cell-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .top-badge {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 6px;
+      border-radius: 3px;
+    }
+
+    .type-tag {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .type-int { color: var(--type-int); }
+    .type-bool { color: var(--type-bool); }
+    .type-char { color: var(--type-char); }
+    .type-string { color: var(--type-str); }
+    .type-ptr { color: var(--type-ptr); }
+    .type-array { color: var(--type-arr); }
+    .type-struct { color: var(--type-struct); }
+
+    .linked {
+      box-shadow: inset 0 0 0 1px var(--type-ptr);
+      background: rgba(201, 162, 94, 0.12) !important;
+    }
+
+    /* Call Stack */
+    .frame-box {
+      background: var(--surface-raised);
+      border-radius: var(--radius-sm);
+      margin-bottom: 8px;
+      overflow: hidden;
+      border-left: 3px solid transparent;
     }
 
     .frame-box.active-frame {
-      border-color: var(--border-strong);
-      border-left: 3px solid var(--accent-cyan);
+      border-left-color: var(--accent);
+    }
+
+    .frame-box:not(.active-frame) {
+      opacity: 0.82;
     }
 
     .frame-bar {
-      background: var(--bg-panel-header);
-      padding: 4px 8px;
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: var(--accent-cyan);
+      padding: 7px 10px;
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      font-weight: 600;
       display: flex;
       justify-content: space-between;
-      border-bottom: 1px solid var(--border-subtle);
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .frame-box.active-frame .frame-bar {
+      color: var(--accent);
+    }
+
+    .frame-box:not(.active-frame) .frame-bar {
+      color: var(--text-secondary);
+    }
+
+    .frame-pc {
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+      font-weight: 500;
     }
 
     .frame-contents {
-      padding: 6px 8px;
+      padding: 6px 10px 8px;
     }
 
-    .locals-matrix {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
-      gap: 4px;
-      margin-top: 3px;
+    .locals-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
     }
 
-    .local-field {
-      background: var(--bg-panel);
-      border: 1px solid var(--border-subtle);
-      padding: 3px 6px;
-      border-radius: 2px;
-    }
-
-    .local-meta {
-      font-size: 0.62rem;
+    .locals-table th {
+      text-align: left;
+      font-family: var(--font-sans);
+      font-size: var(--text-xs);
+      font-weight: 500;
       color: var(--text-muted);
-      text-transform: uppercase;
+      padding: 2px 6px 4px 0;
     }
 
-    .local-data {
-      font-size: 0.75rem;
-      font-weight: 600;
+    .locals-table td {
+      padding: 3px 6px 3px 0;
       color: var(--text-primary);
     }
 
-    /* Right Split: Heap & Terminal */
+    .locals-table tr.local-changed td {
+      background: var(--change-add-bg);
+    }
+
+    .locals-empty {
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+      padding: 2px 0;
+    }
+
+    /* Right Split: Heap & Stdout */
     .right-split {
-      display: grid;
-      grid-template-rows: 1fr 140px;
-      gap: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
       height: 100%;
+      min-height: 0;
+      min-width: 0;
+    }
+
+    .heap-panel {
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+
+    .heap-panel.collapsed {
+      flex: 0 0 auto;
+    }
+
+    .heap-panel.collapsed .panel-body {
+      padding: 8px 12px;
+      flex: 0 0 auto;
+    }
+
+    .stdout-panel {
+      flex: 0 0 auto;
+      min-height: 0;
+    }
+
+    .stdout-panel.expanded {
+      flex: 0 0 180px;
+    }
+
+    .stdout-panel.collapsed .panel-body {
+      display: none;
+    }
+
+    .collapse-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 2px 6px;
+      font-size: var(--text-xs);
+    }
+
+    .collapse-btn:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.06);
     }
 
     .heap-card {
-      background: var(--bg-canvas);
-      border: 1px solid var(--border-subtle);
-      border-radius: 2px;
-      padding: 6px 8px;
-      margin-bottom: 6px;
+      background: var(--surface-raised);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      margin-bottom: 8px;
     }
 
     .heap-card-meta {
-      font-size: 0.7rem;
-      font-weight: 700;
-      color: var(--accent-amber);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--type-ptr);
       display: flex;
       justify-content: space-between;
-      margin-bottom: 4px;
+      margin-bottom: 6px;
     }
 
     .heap-slots {
       display: flex;
       flex-wrap: wrap;
-      gap: 3px;
+      gap: 4px;
     }
 
     .heap-slot-cell {
-      background: var(--bg-panel);
-      border: 1px solid var(--border-subtle);
-      padding: 1px 5px;
-      border-radius: 2px;
-      font-size: 0.72rem;
+      background: var(--surface-panel);
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: var(--text-sm);
     }
 
     .heap-slot-idx {
-      font-size: 0.6rem;
+      font-size: var(--text-xs);
       color: var(--text-muted);
-      margin-right: 3px;
+      margin-right: 4px;
     }
 
     .terminal-window {
-      background: #000;
-      color: #22c55e;
+      background: #0c0e12;
+      color: var(--text-primary);
       font-family: var(--font-mono);
-      font-size: 0.76rem;
-      padding: 8px;
-      border-radius: 2px;
-      border: 1px solid var(--border-subtle);
+      font-size: var(--text-sm);
+      padding: 10px;
+      border-radius: var(--radius-sm);
       white-space: pre-wrap;
       overflow-y: auto;
       height: 100%;
     }
 
-    /* Footer Navigation */
+    .null-state {
+      color: var(--text-muted);
+      text-align: center;
+      padding: 14px 8px;
+      font-size: var(--text-sm);
+      font-family: var(--font-sans);
+    }
+
+    .heap-panel.collapsed .null-state {
+      padding: 2px 0;
+      text-align: left;
+    }
+
+    /* Animations (<= 220ms, directional, reduced-motion safe) */
+    @keyframes pushInForward {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pushInBackward {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes flashAdd {
+      0% { background: var(--change-add-bg); }
+      100% { background: var(--surface-raised); }
+    }
+    @keyframes flashRemove {
+      0% { background: var(--change-remove-bg); }
+      100% { background: var(--surface-raised); }
+    }
+
+    .anim-push-fwd { animation: pushInForward var(--anim-dur) ease-out; }
+    .anim-push-bwd { animation: pushInBackward var(--anim-dur) ease-out; }
+    .anim-flash-add { animation: flashAdd 220ms ease-out; }
+    .anim-flash-rem { animation: flashRemove 220ms ease-out; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .anim-push-fwd, .anim-push-bwd, .anim-flash-add, .anim-flash-rem {
+        animation: none !important;
+      }
+      * {
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* Footer: Time-Travel Timeline Scrubber */
     footer {
-      background: var(--bg-panel-header);
-      border-top: 1px solid var(--border-subtle);
-      padding: 8px 16px;
+      background: var(--surface-panel);
+      border-top: 1px solid var(--border-hairline);
+      padding: 10px 16px 12px;
       display: flex;
-      align-items: center;
-      gap: 12px;
+      flex-direction: column;
+      gap: 8px;
       flex-shrink: 0;
     }
 
-    .control-cluster {
+    .timeline-row {
+      position: relative;
       display: flex;
-      gap: 3px;
+      align-items: center;
+      gap: 12px;
     }
 
-    .scrubber-track {
+    .timeline-track-wrap {
+      position: relative;
       flex: 1;
-      -webkit-appearance: none;
-      height: 4px;
-      border-radius: 0;
-      background: var(--border-strong);
-      outline: none;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+      touch-action: none;
     }
 
-    .scrubber-track::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 12px;
-      height: 14px;
-      border-radius: 1px;
-      background: var(--accent-signal);
-      cursor: pointer;
+    .timeline-rail {
+      position: relative;
+      width: 100%;
+      height: 8px;
+      background: var(--surface-raised);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .timeline-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      background: var(--accent-soft);
+      border-right: 2px solid var(--accent);
+      pointer-events: none;
+    }
+
+    .timeline-markers {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .timeline-tick {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      transform: translateX(-1px);
+    }
+
+    .timeline-tick.call { background: var(--accent); opacity: 0.75; }
+    .timeline-tick.ret { background: var(--type-bool); opacity: 0.75; }
+    .timeline-tick.alloc { background: var(--type-ptr); opacity: 0.85; }
+
+    .timeline-thumb {
+      position: absolute;
+      top: 50%;
+      width: 14px;
+      height: 20px;
+      background: var(--accent);
+      border-radius: 3px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .timeline-tooltip {
+      position: absolute;
+      bottom: 34px;
+      transform: translateX(-50%);
+      background: var(--surface-raised);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 3px 8px;
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      white-space: nowrap;
+      pointer-events: none;
+      display: none;
+      z-index: 20;
     }
 
     .step-counter {
       font-family: var(--font-mono);
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: var(--text-secondary);
-      min-width: 105px;
+      font-size: var(--text-md);
+      font-weight: 700;
+      color: var(--text-primary);
+      min-width: 132px;
       text-align: right;
+      white-space: nowrap;
+    }
+
+    .transport-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .control-cluster {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-icon {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+    }
+
+    .btn-icon svg {
+      width: 14px;
+      height: 14px;
+      fill: currentColor;
+      flex-shrink: 0;
+    }
+
+    .transport-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .rate-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .keyboard-legend {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+      white-space: nowrap;
     }
 
     /* Spec Modal */
     .spec-backdrop {
       position: fixed;
-      top: 0; left: 0; right: 0; bottom: 0;
-      background: rgba(0, 0, 0, 0.85);
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -616,20 +941,21 @@
     }
 
     .spec-modal {
-      background: var(--bg-panel);
+      background: var(--surface-panel);
       border: 1px solid var(--border-strong);
-      border-radius: 2px;
+      border-radius: var(--radius-md);
       width: 100%;
       max-width: 840px;
       max-height: 85vh;
       display: flex;
       flex-direction: column;
+      overflow: hidden;
     }
 
     .spec-bar {
-      background: var(--bg-panel-header);
+      background: var(--surface-raised);
       padding: 10px 14px;
-      border-bottom: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-hairline);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -637,288 +963,335 @@
 
     .spec-tab-row {
       display: flex;
-      background: var(--bg-canvas);
-      border-bottom: 1px solid var(--border-subtle);
+      background: var(--surface-bg);
+      border-bottom: 1px solid var(--border-hairline);
       padding: 0 8px;
-      gap: 2px;
+      gap: 4px;
     }
 
     .spec-tab-btn {
       background: transparent;
       border: none;
       border-bottom: 2px solid transparent;
+      border-radius: 0;
       color: var(--text-muted);
       padding: 8px 12px;
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      font-weight: 600;
-      cursor: pointer;
+      font-size: var(--text-sm);
     }
 
-    .spec-tab-btn:hover { color: var(--text-primary); }
     .spec-tab-btn.active {
-      color: var(--accent-signal);
-      border-bottom-color: var(--accent-signal);
+      color: var(--accent);
+      border-bottom-color: var(--accent);
     }
 
     .spec-view {
       padding: 16px;
       overflow-y: auto;
-      font-size: 0.82rem;
-      line-height: 1.6;
+      font-size: var(--text-base);
+      color: var(--text-secondary);
     }
 
     .spec-view h3 {
-      font-size: 0.95rem;
-      margin-bottom: 8px;
       color: var(--text-primary);
+      font-size: var(--text-md);
+      margin-bottom: 10px;
     }
 
     .spec-view p {
       margin-bottom: 10px;
-      color: var(--text-secondary);
     }
 
     .spec-view pre {
-      background: #000;
-      border: 1px solid var(--border-subtle);
-      padding: 10px;
+      background: var(--surface-bg);
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
       font-family: var(--font-mono);
-      font-size: 0.75rem;
-      margin-bottom: 12px;
+      font-size: var(--text-sm);
+      color: var(--text-primary);
       overflow-x: auto;
-      color: var(--accent-cyan);
+      margin-bottom: 12px;
     }
 
     .spec-grid-table {
       width: 100%;
       border-collapse: collapse;
       margin-bottom: 14px;
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
+      font-size: var(--text-sm);
     }
 
     .spec-grid-table th, .spec-grid-table td {
-      border: 1px solid var(--border-subtle);
-      padding: 6px 8px;
+      border: 1px solid var(--border-hairline);
+      padding: 6px 10px;
       text-align: left;
     }
 
     .spec-grid-table th {
-      background: var(--bg-panel-header);
+      background: var(--surface-raised);
       color: var(--text-primary);
     }
 
-    .null-state {
-      color: var(--text-muted);
-      font-style: italic;
-      text-align: center;
-      padding: 16px 0;
-      font-size: 0.75rem;
+    /* Responsive stacking below 1000px */
+    @media (max-width: 1000px) {
+      body {
+        height: auto;
+        min-height: 100vh;
+        overflow-y: auto;
+      }
+      main {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+      .panel {
+        max-height: 360px;
+      }
+      .center-split {
+        height: auto;
+      }
+      .operand-panel, .call-panel {
+        height: 260px;
+        flex: none;
+      }
+      .splitter-h {
+        display: none;
+      }
     }
   </style>
 </head>
 <body>
 
-  <!-- Top Control Bar -->
   <header>
     <div class="brand">
       <span class="brand-title">StackScope</span>
-      <span class="brand-badge">TIME-TRAVEL ENGINE</span>
+      <span class="brand-sub">C0 bytecode VM debugger</span>
     </div>
 
     <div class="header-actions">
-      <label style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted);">PROGRAM:</label>
-      <select id="demoSelect">
+      <label class="field-label" for="demoSelect">Program</label>
+      <select id="demoSelect" aria-label="Select built-in program">
         <option value="factorial" selected>factorial (recursive call stack)</option>
         <option value="array_heap">array_heap (dynamic memory alloc)</option>
-        <option value="collatz">collatz (arithmetic & branching)</option>
+        <option value="collatz">collatz (arithmetic &amp; branching)</option>
         <option value="loop">loop (counter accumulation)</option>
-        <option value="ifelse">ifelse (branch prediction)</option>
+        <option value="ifelse">ifelse (branching)</option>
       </select>
 
-      <button id="uploadBtn">IMPORT TRACE (.JSON)</button>
+      <button id="uploadBtn" type="button">Import trace (.json)</button>
       <input type="file" id="fileInput" accept=".json" style="display: none;">
 
-      <button id="specBtn">ARCHITECTURE SPEC</button>
+      <button id="specBtn" type="button">Architecture spec</button>
 
-      <span class="telemetry-tag" id="statusBadge">STANDBY</span>
+      <span class="status-chip" id="statusBadge">Standby</span>
     </div>
   </header>
 
-  <!-- Execution Mechanics Console (Pedagogical Narrative) -->
-  <div class="mechanics-strip">
-    <div class="mechanics-main">
-      <div class="mechanics-headline">
-        <span class="mechanics-title" id="mechanicsTitle">VIRTUAL MACHINE INITIALIZED</span>
-        <span class="mechanics-transition" id="mechanicsTransition">S &rarr; S'</span>
-      </div>
-      <div class="mechanics-desc" id="mechanicsDesc">
-        Load a bytecode binary or select an interactive execution trace to step through machine instructions, activation records, and heap memory.
-      </div>
+  <section class="instruction-card" aria-live="polite" aria-atomic="true">
+    <div class="instruction-left">
+      <span class="instruction-mnemonic" id="mechanicsTitle">Ready</span>
+      <span class="instruction-effect" id="mechanicsTransition">S &rarr; S'</span>
     </div>
-
-    <div class="mechanics-callout" id="mechanicsCallout">
-      <div class="mechanics-callout-header">EXECUTION LOG</div>
-      <div id="mechanicsCalloutText">Ready for execution cycle. Press RUN or STEP.</div>
+    <div class="instruction-desc" id="mechanicsDesc">
+      Select a trace or press Run to step through C0 bytecode execution.
     </div>
-  </div>
+  </section>
 
-  <!-- Main Execution Grid -->
   <main>
-    <!-- Left: Disassembly Listing -->
-    <section class="panel">
+    <!-- Left: Disassembly -->
+    <section class="panel" aria-label="Disassembly">
       <div class="panel-header">
-        <span>DISASSEMBLY</span>
-        <span class="panel-header-sub" id="currentFnLabel">_c0_main</span>
+        <span class="panel-title">Disassembly</span>
+        <span class="panel-meta" id="currentFnLabel">_c0_main</span>
       </div>
-      <div class="fn-tabs-bar" id="fnTabs"></div>
-      <div class="fn-meta-strip" id="fnMetaStrip">
-        <span id="fnMetaArgs">ARGS: 0</span>
-        <span id="fnMetaVars">LOCALS: 1</span>
-        <span id="fnMetaCodeLen">LEN: 0B</span>
+      <div class="fn-tabs-bar" id="fnTabs" role="tablist" aria-label="Functions"></div>
+      <div class="fn-meta-strip">
+        <span id="fnMetaArgs">args: 0</span>
+        <span id="fnMetaVars">locals: 0</span>
+        <span id="fnMetaCodeLen">size: 0 B</span>
       </div>
-      <div class="panel-body" id="bytecodeListing"></div>
+      <div class="panel-body asm-list" id="bytecodeListing"></div>
     </section>
 
-    <!-- Center: Operand Stack & Call Stack -->
-    <div class="center-split">
-      <section class="panel">
+    <!-- Center: Operand Stack & Call Stack with Splitter -->
+    <div class="center-split" id="centerSplit">
+      <section class="panel operand-panel" aria-label="Operand stack">
         <div class="panel-header">
-          <span>OPERAND STACK (S)</span>
-          <span class="panel-header-sub" id="stackSizeLabel">0 ITEMS</span>
+          <span class="panel-title">Operand stack (S)</span>
+          <span class="panel-meta" id="stackSizeLabel">0 items</span>
         </div>
-        <div class="panel-body stack-rack" id="operandStack">
-          <div class="null-state">Stack empty (sp = 0)</div>
+        <div class="stack-rack" id="operandStack">
+          <div class="null-state">Stack is empty (sp = 0)</div>
         </div>
       </section>
 
-      <section class="panel">
+      <div class="splitter-h"
+           id="stackSplitter"
+           role="separator"
+           tabindex="0"
+           aria-orientation="horizontal"
+           aria-label="Resize operand stack and call stack"
+           aria-valuemin="80"
+           aria-valuemax="600"
+           aria-valuenow="280"
+           title="Drag or use Up/Down arrows to resize; double-click to reset"></div>
+
+      <section class="panel call-panel" id="callPanel" aria-label="Call stack">
         <div class="panel-header">
-          <span>CALL STACK (FRAMES &amp; LOCALS)</span>
-          <span class="panel-header-sub" id="callDepthLabel">DEPTH: 1</span>
+          <span class="panel-title">Call stack</span>
+          <span class="panel-meta" id="callDepthLabel">depth: 1</span>
         </div>
         <div class="panel-body" id="callStack"></div>
       </section>
     </div>
 
-    <!-- Right: Heap & Terminal -->
+    <!-- Right: Heap & Stdout -->
     <div class="right-split">
-      <section class="panel">
+      <section class="panel heap-panel collapsed" id="heapPanel" aria-label="Dynamic heap">
         <div class="panel-header">
-          <span>DYNAMIC HEAP MEMORY</span>
-          <span class="panel-header-sub" id="heapCountLabel">0 BLOCKS</span>
+          <span class="panel-title">Dynamic heap</span>
+          <span class="panel-meta" id="heapCountLabel">0 blocks</span>
         </div>
         <div class="panel-body" id="heapContainer">
-          <div class="null-state">No dynamic heap allocations active</div>
+          <div class="null-state">No heap allocations</div>
         </div>
       </section>
 
-      <section class="panel">
+      <section class="panel stdout-panel collapsed" id="stdoutPanel" aria-label="Host stdout">
         <div class="panel-header">
-          <span>HOST STDOUT TERMINAL</span>
+          <span class="panel-title">Host stdout</span>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <span class="panel-meta" id="stdoutStatusLabel">empty</span>
+            <button type="button" class="collapse-btn" id="stdoutToggleBtn" aria-expanded="false" aria-controls="stdoutBody">Show</button>
+          </div>
         </div>
-        <div class="panel-body" style="padding: 0;">
+        <div class="panel-body" id="stdoutBody" style="padding: 8px;">
           <div class="terminal-window" id="consoleOutput"></div>
         </div>
       </section>
     </div>
   </main>
 
-  <!-- Footer Navigation -->
   <footer>
-    <div class="control-cluster">
-      <button id="btnReset" title="Reset (R)">RESET</button>
-      <button id="btnPrev" title="Step Back (&larr;)">PREV</button>
-      <button id="btnPlay" class="btn-accent" title="Play / Pause (Space)">RUN</button>
-      <button id="btnNext" title="Step Forward (&rarr;)">NEXT</button>
-      <button id="btnEnd" title="Jump to End">END</button>
+    <div class="timeline-row">
+      <div class="timeline-track-wrap"
+           id="timelineTrack"
+           role="slider"
+           tabindex="0"
+           aria-label="Execution cycle timeline"
+           aria-valuemin="0"
+           aria-valuemax="0"
+           aria-valuenow="0">
+        <div class="timeline-rail">
+          <div class="timeline-fill" id="timelineFill" style="width: 0%;"></div>
+          <div class="timeline-markers" id="timelineMarkers"></div>
+        </div>
+        <div class="timeline-thumb" id="timelineThumb" style="left: 0%;"></div>
+        <div class="timeline-tooltip" id="timelineTooltip"></div>
+      </div>
+      <div class="step-counter" id="stepDisplay">cycle 0 / 0</div>
     </div>
 
-    <input type="range" class="scrubber-track" id="scrubber" min="0" max="0" value="0">
+    <div class="transport-row">
+      <div class="control-cluster">
+        <button id="btnReset" type="button" class="btn-icon" aria-label="Reset to cycle 0 (R)" title="Reset (R)">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h2v10H3V3zm3 5l7-5v10L6 8z"/></svg>
+          <span>Reset</span>
+        </button>
+        <button id="btnPrev" type="button" class="btn-icon" aria-label="Step backward (Left arrow)" title="Step backward (Left arrow)">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3L5 8l6 5V3z"/></svg>
+          <span>Prev</span>
+        </button>
+        <button id="btnPlay" type="button" class="btn-icon btn-primary" aria-label="Run or pause playback (Space)" title="Run / Pause (Space)">
+          <svg id="playIcon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3l9 5-9 5V3z"/></svg>
+          <span id="playLabel">Run</span>
+        </button>
+        <button id="btnNext" type="button" class="btn-icon" aria-label="Step forward (Right arrow)" title="Step forward (Right arrow)">
+          <span>Next</span>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l6 5-6 5V3z"/></svg>
+        </button>
+        <button id="btnEnd" type="button" class="btn-icon" aria-label="Jump to final cycle (End)" title="Jump to end (End)">
+          <span>End</span>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3h2v10h-2V3zM3 3l7 5-7 5V3z"/></svg>
+        </button>
+      </div>
 
-    <div style="display: flex; align-items: center; gap: 6px;">
-      <label style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted);">RATE:</label>
-      <select id="speedSelect" style="padding: 2px 6px;">
-        <option value="600">0.5x</option>
-        <option value="250" selected>1.0x</option>
-        <option value="90">2.5x</option>
-        <option value="25">MAX</option>
-      </select>
-    <div class="keyboard-legend">
-      <span>KEYS:</span> [SPACE] RUN &bull; [&larr;/&rarr;] STEP &bull; [HOME/END] &bull; [R] RESET
+      <div class="transport-meta">
+        <div class="rate-group">
+          <label class="field-label" for="speedSelect">Rate</label>
+          <select id="speedSelect" aria-label="Playback speed">
+            <option value="600">0.5x</option>
+            <option value="250" selected>1.0x</option>
+            <option value="90">2.5x</option>
+            <option value="25">Max</option>
+          </select>
+        </div>
+        <div class="keyboard-legend">
+          Space: run/pause &middot; &larr;/&rarr;: step &middot; Home/End &middot; R: reset
+        </div>
+      </div>
     </div>
-
-    <div class="step-counter" id="stepDisplay">CYCLE 0 / 0</div>
   </footer>
 
   <!-- Architecture Specification Modal -->
-  <div class="spec-backdrop" id="specModal" style="display: none;">
+  <div class="spec-backdrop" id="specModal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="specModalTitle">
     <div class="spec-modal">
       <div class="spec-bar">
-        <span style="font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; color: var(--text-primary);">
-          C0VM ARCHITECTURE &amp; MACHINE SEMANTICS
+        <span id="specModalTitle" style="font-family: var(--font-mono); font-size: var(--text-base); font-weight: 700; color: var(--text-primary);">
+          C0VM Architecture &amp; Machine Semantics
         </span>
-        <button id="closeSpecBtn" style="padding: 2px 6px;">CLOSE [ESC]</button>
+        <button id="closeSpecBtn" type="button" aria-label="Close architecture specification">Close [Esc]</button>
       </div>
 
       <div class="spec-tab-row">
-        <button class="spec-tab-btn active" data-tab="tab-model">EXECUTION MODEL</button>
-        <button class="spec-tab-btn" data-tab="tab-memory">MEMORY HIERARCHY</button>
-        <button class="spec-tab-btn" data-tab="tab-semantics">FORMAL SEMANTICS</button>
-        <button class="spec-tab-btn" data-tab="tab-dispatch">DISPATCH PIPELINE</button>
+        <button class="spec-tab-btn active" type="button" data-tab="tab-model">Execution model</button>
+        <button class="spec-tab-btn" type="button" data-tab="tab-memory">Memory hierarchy</button>
+        <button class="spec-tab-btn" type="button" data-tab="tab-semantics">Formal semantics</button>
+        <button class="spec-tab-btn" type="button" data-tab="tab-dispatch">Dispatch pipeline</button>
       </div>
 
       <div class="spec-view">
-        <!-- Tab 1 -->
         <div class="tab-pane-view active" id="tab-model">
           <h3>Stack-Based vs. Register-Based Architecture</h3>
           <p>
-            Virtual execution environments divide into two fundamental paradigms: <strong>stack architectures</strong> (C0VM, JVM, WebAssembly, CPython) and <strong>register architectures</strong> (x86, ARM, LuaJIT).
+            Virtual execution environments divide into two paradigms: <strong>stack architectures</strong> (C0VM, JVM, WebAssembly, CPython) and <strong>register architectures</strong> (x86, ARM, LuaJIT).
           </p>
-
           <table class="spec-grid-table">
             <thead>
               <tr>
-                <th>METRIC</th>
-                <th>STACK VM (C0VM, JVM, WASM)</th>
-                <th>REGISTER VM (X86, ARM, LUAJIT)</th>
+                <th>Metric</th>
+                <th>Stack VM (C0VM, JVM, Wasm)</th>
+                <th>Register VM (x86, ARM, LuaJIT)</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td>Operand Location</td>
+                <td>Operand location</td>
                 <td>Implicit (top of operand stack S)</td>
                 <td>Explicit registers (r0, r1, r2)</td>
               </tr>
               <tr>
-                <td>Instruction Density</td>
-                <td>1 Byte opcodes (compact binary size)</td>
-                <td>2 to 4 Bytes (must encode register indices)</td>
+                <td>Instruction density</td>
+                <td>1-byte opcodes (compact binary size)</td>
+                <td>2 to 4 bytes (must encode register indices)</td>
               </tr>
               <tr>
-                <td>Compiler Complexity</td>
+                <td>Compiler complexity</td>
                 <td>Minimal (direct post-order AST walk)</td>
-                <td>High (NP-hard Graph Coloring allocation)</td>
+                <td>High (register allocation)</td>
               </tr>
               <tr>
-                <td>Hardware Neutrality</td>
-                <td>Complete (no assumption on register count)</td>
+                <td>Hardware neutrality</td>
+                <td>Complete (no fixed register count)</td>
                 <td>Fixed virtual register count assumed</td>
               </tr>
             </tbody>
           </table>
-
           <p>Evaluating an arithmetic expression such as <code>(a + b) * c</code>:</p>
-          <pre>vload a      # Push variable a to top of S
-vload b      # Push variable b to top of S
+          <pre>vload V[0]   # Push variable a to top of S
+vload V[1]   # Push variable b to top of S
 iadd         # Pop a, b -> Push sum (a + b)
-vload c      # Push variable c to top of S
+vload V[2]   # Push variable c to top of S
 imul         # Pop (a + b), c -> Push product ((a + b) * c)</pre>
-          <p>Zero CPU register allocation is required by the front-end compiler, maximizing binary portability across machine targets.</p>
         </div>
 
-        <!-- Tab 2 -->
         <div class="tab-pane-view" id="tab-memory" style="display: none;">
           <h3>The Three Memory Subsystems</h3>
           <pre>+------------------------------------------------------------------+
@@ -926,84 +1299,50 @@ imul         # Pop (a + b), c -> Push product ((a + b) * c)</pre>
 +--------------------------------+---------------------------------+
 |          Call Stack            |              Heap               |
 |  +--------------------------+  |  +---------------------------+  |
-|  | Frame 2: factorial(n=1)  |  |  | Dynamic Arrays (NEWARRAY) |  |
-|  |   V[0]=1, pc=0x000c      |  |  |   count, elt_size, *data  |  |
-|  |   S: [1]                 |  |  +---------------------------+  |
+|  | Frame 2: fn_1(n=4)       |  |  | Dynamic Arrays (NEWARRAY) |  |
+|  |   V[0]=4, pc=0x0000      |  |  |   count, elt_size, *data  |  |
 |  +--------------------------+  |  +---------------------------+  |
-|  | Frame 1: factorial(n=2)  |  |  | Struct Blocks (NEW)       |  |
-|  |   V[0]=2, pc=0x000c      |  |  |   raw byte fields         |  |
-|  |   S: [2]                 |  |  +---------------------------+  |
+|  | Frame 1: fn_1(n=5)       |  |  | Struct Blocks (NEW)       |  |
+|  |   V[0]=5, ret=0x000f     |  |  |   raw byte fields         |  |
 |  +--------------------------+  |  +---------------------------+  |
 |  | Frame 0: _c0_main()      |  |  | Immutable String Pool     |  |
-|  |   V[0]=0, pc=0x0002      |  |  |   null-terminated chars   |  |
-|  |   S: []                  |  |  +---------------------------+  |
+|  |   locals=0, ret=0x0005   |  |  |   null-terminated chars   |  |
 |  +--------------------------+  |  +---------------------------+  |
 +--------------------------------+---------------------------------+</pre>
-
-          <p><strong>1. Call Stack (Activation Records):</strong> Each function invocation allocates an isolated execution frame holding code pointer <code>P</code>, program counter <code>pc</code>, and local variables <code>V[0..num_vars-1]</code>. Recursion allocates new frames sequentially; returns deallocate the active frame and restore the caller.</p>
-          <p><strong>2. Operand Stack (S):</strong> LIFO evaluation scratchpad. Arithmetic, logic, and comparison instructions operate strictly on the top elements of <code>S</code>.</p>
-          <p><strong>3. Dynamic Heap:</strong> Allocated via host <code>malloc</code> for structs (<code>NEW</code>) and runtime-bounded arrays (<code>NEWARRAY</code>). Memory outlives the frame that allocated it.</p>
+          <p><strong>1. Call Stack (Activation Records):</strong> Each function invocation allocates an isolated execution frame holding code pointer <code>P</code>, program counter <code>pc</code>, and local variables <code>V[0..num_vars-1]</code> (with arguments in <code>V[0..num_args-1]</code>). Caller frames freeze their <code>pc</code> at the return address while the callee runs.</p>
+          <p><strong>2. Operand Stack (S):</strong> LIFO evaluation scratchpad. Arithmetic, logic, and comparison instructions operate on the top elements of <code>S</code>.</p>
+          <p><strong>3. Dynamic Heap:</strong> Allocated via host <code>malloc</code> for structs (<code>new</code>) and runtime-bounded arrays (<code>newarray</code>). Memory outlives the frame that allocated it.</p>
         </div>
 
-        <!-- Tab 3 -->
         <div class="tab-pane-view" id="tab-semantics" style="display: none;">
           <h3>Formal Stack Transition Rules</h3>
-          <p>Instructions in C0VM are mathematically formalized as deterministic state transitions over the operand stack <code>S</code>:</p>
-
+          <p>Each cycle snapshot shows the VM state <strong>before</strong> executing the highlighted instruction at <code>pc</code>:</p>
           <table class="spec-grid-table">
             <thead>
               <tr>
-                <th>OPCODE</th>
-                <th>STACK TRANSITION</th>
-                <th>BEHAVIOR</th>
+                <th>Opcode</th>
+                <th>Stack transition</th>
+                <th>Behavior</th>
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td><code>bipush b</code></td>
-                <td><code>S -> S, b</code></td>
-                <td>Push 8-bit immediate sign-extended to 32 bits</td>
-              </tr>
-              <tr>
-                <td><code>vload i</code></td>
-                <td><code>S -> S, V[i]</code></td>
-                <td>Copy value from local variable slot i to top of stack</td>
-              </tr>
-              <tr>
-                <td><code>vstore i</code></td>
-                <td><code>S, v -> S</code></td>
-                <td>Pop top of stack and assign to local variable slot V[i]</td>
-              </tr>
-              <tr>
-                <td><code>iadd</code></td>
-                <td><code>S, x, y -> S, (x + y)</code></td>
-                <td>Two's-complement signed 32-bit addition</td>
-              </tr>
-              <tr>
-                <td><code>newarray s</code></td>
-                <td><code>S, n -> S, a</code></td>
-                <td>Allocate bounded array with length n; push pointer address a</td>
-              </tr>
-              <tr>
-                <td><code>aadds</code></td>
-                <td><code>S, a, i -> S, &amp;a[i]</code></td>
-                <td>Verify <code>0 &le; i &lt; a.count</code>; push element memory address</td>
-              </tr>
-              <tr>
-                <td><code>imstore</code></td>
-                <td><code>S, p, v -> S</code></td>
-                <td>Store 4-byte integer v into memory cell at address p</td>
-              </tr>
+              <tr><td><code>bipush b</code></td><td><code>S -&gt; S, b</code></td><td>Push 8-bit immediate sign-extended to 32 bits</td></tr>
+              <tr><td><code>vload i</code></td><td><code>S -&gt; S, V[i]</code></td><td>Copy value from local variable slot i to top of stack</td></tr>
+              <tr><td><code>vstore i</code></td><td><code>S, v -&gt; S</code></td><td>Pop top of stack and assign to local variable slot V[i]</td></tr>
+              <tr><td><code>iadd</code></td><td><code>S, x, y -&gt; S, (x + y)</code></td><td>Two's-complement signed 32-bit addition</td></tr>
+              <tr><td><code>invokestatic f</code></td><td><code>S, args -&gt; S'</code></td><td>Freeze caller PC at return address; push new frame for f with args</td></tr>
+              <tr><td><code>return</code></td><td><code>S, v -&gt; S_caller, v</code></td><td>Pop callee frame; restore caller PC; push return value v</td></tr>
+              <tr><td><code>newarray s</code></td><td><code>S, n -&gt; S, a</code></td><td>Allocate bounded array with length n; push pointer address a</td></tr>
+              <tr><td><code>aadds</code></td><td><code>S, a, i -&gt; S, &amp;a[i]</code></td><td>Verify <code>0 &le; i &lt; a.count</code>; push element memory address</td></tr>
+              <tr><td><code>imstore</code></td><td><code>S, p, v -&gt; S</code></td><td>Store 4-byte integer v into memory cell at address p</td></tr>
             </tbody>
           </table>
         </div>
 
-        <!-- Tab 4 -->
         <div class="tab-pane-view" id="tab-dispatch" style="display: none;">
           <h3>Dispatch Architecture &amp; Branch Prediction</h3>
-          <p>The instruction dispatch loop represents the primary performance bottleneck in bytecode interpreters:</p>
-
-          <p><strong>1. Switch-Based Dispatch (Implemented in C0VM):</strong></p>
+          <p>The instruction dispatch loop is the primary performance bottleneck in bytecode interpreters:</p>
+          <p><strong>1. Switch-Based Dispatch:</strong> Portable across C11 compilers, routing every instruction through a single shared indirect jump.</p>
           <pre>while (true) {
     uint8_t op = *pc++;
     switch (op) {
@@ -1011,31 +1350,24 @@ imul         # Pop (a + b), c -> Push product ((a + b) * c)</pre>
         case ISUB: ... break;
     }
 }</pre>
-          <p>Portable across ANSI C compilers. However, every instruction branches through a single shared indirect jump, degrading CPU branch history buffers.</p>
-
-          <p><strong>2. Direct Threaded Code (Computed Goto):</strong></p>
-          <pre>static void* dispatch_table[] = { &amp;&amp;do_iadd, &amp;&amp;do_isub, ... };
-#define DISPATCH() goto *dispatch_table[*pc++]
-
-do_iadd:
-    // ... add ...
-    DISPATCH(); // Branches directly to next instruction handler</pre>
-          <p>Each opcode handler ends with an independent indirect jump directly to the subsequent opcode handler. This matches hardware branch target buffer (BTB) patterns, eliminating central switch overhead and accelerating execution by 15% to 30%.</p>
+          <p><strong>2. Direct Threaded Code (Computed Goto):</strong> Each opcode handler ends with its own indirect jump, improving branch target buffer prediction.</p>
+          <pre>#define DISPATCH() goto *dispatch_table[*pc++]</pre>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Preloaded Demos -->
   <script src="demos.js"></script>
-
   <script>
     // State
     let currentTrace = null;
     let currentStepIdx = 0;
+    let lastRenderedStepIdx = -1;
     let isPlaying = false;
     let playInterval = null;
     let activeTabFnId = 0;
+    let stdoutUserToggled = false;
+    let stdoutExpanded = false;
 
     // Elements
     const demoSelect = document.getElementById('demoSelect');
@@ -1049,7 +1381,11 @@ do_iadd:
     const bytecodeListing = document.getElementById('bytecodeListing');
     const operandStack = document.getElementById('operandStack');
     const callStack = document.getElementById('callStack');
+    const heapPanel = document.getElementById('heapPanel');
     const heapContainer = document.getElementById('heapContainer');
+    const stdoutPanel = document.getElementById('stdoutPanel');
+    const stdoutToggleBtn = document.getElementById('stdoutToggleBtn');
+    const stdoutStatusLabel = document.getElementById('stdoutStatusLabel');
     const consoleOutput = document.getElementById('consoleOutput');
     const currentFnLabel = document.getElementById('currentFnLabel');
     const stackSizeLabel = document.getElementById('stackSizeLabel');
@@ -1059,145 +1395,165 @@ do_iadd:
     const mechanicsTitle = document.getElementById('mechanicsTitle');
     const mechanicsTransition = document.getElementById('mechanicsTransition');
     const mechanicsDesc = document.getElementById('mechanicsDesc');
-    const mechanicsCalloutText = document.getElementById('mechanicsCalloutText');
 
     const btnReset = document.getElementById('btnReset');
     const btnPrev = document.getElementById('btnPrev');
     const btnPlay = document.getElementById('btnPlay');
+    const playIcon = document.getElementById('playIcon');
+    const playLabel = document.getElementById('playLabel');
     const btnNext = document.getElementById('btnNext');
     const btnEnd = document.getElementById('btnEnd');
-    const scrubber = document.getElementById('scrubber');
     const speedSelect = document.getElementById('speedSelect');
     const stepDisplay = document.getElementById('stepDisplay');
 
-    // Instruction catalog with concise, active-voice descriptions and stack effects
-    function getInstructionConcept(mnemonic, step, idx, totalSteps) {
-      const parts = mnemonic.split(' ');
+    const timelineTrack = document.getElementById('timelineTrack');
+    const timelineFill = document.getElementById('timelineFill');
+    const timelineMarkers = document.getElementById('timelineMarkers');
+    const timelineThumb = document.getElementById('timelineThumb');
+    const timelineTooltip = document.getElementById('timelineTooltip');
+
+    const centerSplit = document.getElementById('centerSplit');
+    const callPanel = document.getElementById('callPanel');
+    const stackSplitter = document.getElementById('stackSplitter');
+
+    const PLAY_SVG = '<path d="M4 3l9 5-9 5V3z"/>';
+    const PAUSE_SVG = '<path d="M4 3h3v10H4V3zm5 0h3v10H9V3z"/>';
+
+    function formatHexPc(pc) {
+      return '0x' + Number(pc).toString(16).padStart(4, '0');
+    }
+
+    function getFnDisplayName(fnId) {
+      if (!currentTrace || !currentTrace.functions) return `fn_${fnId}`;
+      const fn = currentTrace.functions.find(f => f.id === fnId);
+      if (!fn) return `fn_${fnId}`;
+      if (fn.name && fn.name !== 'fn') return fn.name;
+      return `fn_${fn.id}`;
+    }
+
+    function getFnSignature(fnId) {
+      if (!currentTrace || !currentTrace.functions) return `fn_${fnId}()`;
+      const fn = currentTrace.functions.find(f => f.id === fnId);
+      const name = getFnDisplayName(fnId);
+      if (!fn) return `${name}()`;
+      if (fn.num_args === 0) return `${name}()`;
+      const args = Array.from({ length: fn.num_args }, (_, i) => `arg${i}`).join(', ');
+      return `${name}(${args})`;
+    }
+
+    // Pre-execution convention: state shown is BEFORE executing step.mnemonic at step.pc.
+    // Explanations use consistent future/will-do tense.
+    function getInstructionConcept(mnemonic, step) {
+      const parts = (mnemonic || '').split(' ');
       const op = parts[0];
       const arg = parts[1] || '';
+      const depth = step.call_stack ? step.call_stack.length : 1;
 
       switch (op) {
         case 'bipush':
           return {
-            title: `BIPUSH ${arg}`,
+            title: `bipush ${arg}`,
             transition: `S -> S, ${arg}`,
-            desc: `Pushes the 8-bit sign-extended constant <strong>${arg}</strong> onto the operand stack.`,
-            callout: `Pushed immediate integer ${arg} onto evaluation stack.`
+            desc: `Will push the 8-bit sign-extended integer <code>${arg}</code> onto the operand stack.`
           };
         case 'ildc':
           return {
-            title: `ILDC (POOL #${arg})`,
+            title: `ildc #${arg}`,
             transition: `S -> S, int_pool[${arg}]`,
-            desc: `Pushes 32-bit integer constant from pool index ${arg} onto the operand stack.`,
-            callout: `Loaded 32-bit constant from constant pool.`
+            desc: `Will push 32-bit integer constant from pool index <code>${arg}</code> onto the operand stack.`
           };
         case 'aldc':
           return {
-            title: `ALDC (STR #${arg})`,
+            title: `aldc #${arg}`,
             transition: `S -> S, &str_pool[${arg}]`,
-            desc: `Pushes pointer to string literal at pool index ${arg} onto the operand stack.`,
-            callout: `Pushed string literal address pointer onto stack.`
+            desc: `Will push pointer to string literal at pool index <code>${arg}</code> onto the operand stack.`
           };
         case 'aconst_null':
           return {
-            title: 'ACONST_NULL',
+            title: 'aconst_null',
             transition: 'S -> S, NULL',
-            desc: 'Pushes null pointer onto the operand stack.',
-            callout: 'Pushed NULL pointer reference onto stack.'
+            desc: 'Will push a null pointer onto the operand stack.'
           };
         case 'vload':
           return {
-            title: `VLOAD V[${arg}]`,
-            transition: `S -> S, V[${arg}]`,
-            desc: `Reads local variable slot <strong>V[${arg}]</strong> and pushes value onto the operand stack.`,
-            callout: `Copied local variable V[${arg}] to operand stack.`
+            title: `vload ${arg}`,
+            transition: `S -> S, ${arg}`,
+            desc: `Will copy local variable <code>${arg}</code> onto the top of the operand stack.`
           };
         case 'vstore':
           return {
-            title: `VSTORE V[${arg}]`,
-            transition: `S, v -> S  (V[${arg}] = v)`,
-            desc: `Pops top value from the operand stack and writes it into local variable slot <strong>V[${arg}]</strong>.`,
-            callout: `Stored value into local variable slot V[${arg}].`
+            title: `vstore ${arg}`,
+            transition: `S, v -> S (${arg} = v)`,
+            desc: `Will pop the top value from the operand stack and store it into <code>${arg}</code>.`
           };
         case 'iadd':
           return {
-            title: 'IADD',
+            title: 'iadd',
             transition: 'S, x, y -> S, (x + y)',
-            desc: 'Pops y and x, computes two\'s-complement sum (x + y), and pushes result onto the stack.',
-            callout: 'Evaluated sum (x + y); pushed 32-bit result.'
+            desc: 'Will pop <code>y</code> and <code>x</code>, compute <code>x + y</code>, and push the result.'
           };
         case 'isub':
           return {
-            title: 'ISUB',
+            title: 'isub',
             transition: 'S, x, y -> S, (x - y)',
-            desc: 'Pops subtrahend y and minuend x, computes (x - y), and pushes difference onto the stack.',
-            callout: 'Evaluated subtraction (x - y); pushed difference.'
+            desc: 'Will pop <code>y</code> and <code>x</code>, compute <code>x - y</code>, and push the difference.'
           };
         case 'imul':
           return {
-            title: 'IMUL',
+            title: 'imul',
             transition: 'S, x, y -> S, (x * y)',
-            desc: 'Pops y and x, computes signed product (x * y), and pushes result onto the stack.',
-            callout: 'Evaluated multiplication; pushed product.'
+            desc: 'Will pop <code>y</code> and <code>x</code>, compute <code>x * y</code>, and push the product.'
           };
         case 'idiv':
           return {
-            title: 'IDIV',
+            title: 'idiv',
             transition: 'S, x, y -> S, (x / y)',
-            desc: 'Pops divisor y and dividend x, guards against division-by-zero, and pushes quotient (x / y).',
-            callout: 'Evaluated division; pushed quotient.'
+            desc: 'Will pop divisor <code>y</code> and dividend <code>x</code>, and push quotient <code>x / y</code>.'
           };
         case 'irem':
           return {
-            title: 'IREM',
+            title: 'irem',
             transition: 'S, x, y -> S, (x % y)',
-            desc: 'Pops divisor y and dividend x, guards against division-by-zero, and pushes remainder (x % y).',
-            callout: 'Evaluated modulo remainder.'
+            desc: 'Will pop divisor <code>y</code> and dividend <code>x</code>, and push remainder <code>x % y</code>.'
           };
         case 'ineg':
           return {
-            title: 'INEG',
+            title: 'ineg',
             transition: 'S, x -> S, (-x)',
-            desc: 'Pops x, computes two\'s-complement arithmetic negation (-x), and pushes result.',
-            callout: 'Inverted sign of top stack value.'
+            desc: 'Will pop <code>x</code> and push its two\'s-complement negation <code>-x</code>.'
           };
         case 'iand':
         case 'ior':
         case 'ixor':
           return {
-            title: op.toUpperCase(),
-            transition: `S, x, y -> S, (x ${op.replace('i','')} y)`,
-            desc: 'Pops y and x, computes bitwise logic operation across 32 bits, and pushes result.',
-            callout: `Evaluated bitwise ${op.toUpperCase()} logic.`
+            title: op,
+            transition: `S, x, y -> S, (x ${op.slice(1)} y)`,
+            desc: `Will pop <code>y</code> and <code>x</code>, compute bitwise <code>${op}</code>, and push the result.`
           };
         case 'ishl':
         case 'ishr':
           return {
-            title: op.toUpperCase(),
-            transition: `S, x, y -> S, (x ${op === 'ishl' ? '<<' : '>>'} (y & 31))`,
-            desc: 'Pops shift amount y and operand x, computes binary bit shift, and pushes result.',
-            callout: `Shifted bits on top stack operand.`
+            title: op,
+            transition: `S, x, y -> S, (x ${op === 'ishl' ? '<<' : '>>'} y)`,
+            desc: `Will pop shift amount <code>y</code> and <code>x</code>, and push the shifted 32-bit integer.`
           };
         case 'pop':
           return {
-            title: 'POP',
+            title: 'pop',
             transition: 'S, v -> S',
-            desc: 'Discards top value from the operand stack.',
-            callout: 'Discarded top stack element.'
+            desc: 'Will discard the top value from the operand stack.'
           };
         case 'dup':
           return {
-            title: 'DUP',
+            title: 'dup',
             transition: 'S, v -> S, v, v',
-            desc: 'Duplicates top value on the operand stack.',
-            callout: 'Duplicated top stack element.'
+            desc: 'Will duplicate the top value on the operand stack.'
           };
         case 'swap':
           return {
-            title: 'SWAP',
+            title: 'swap',
             transition: 'S, x, y -> S, y, x',
-            desc: 'Swaps positions of top two values on the operand stack.',
-            callout: 'Swapped top 2 stack elements.'
+            desc: 'Will swap the top two values on the operand stack.'
           };
         case 'ifeq':
         case 'ifne':
@@ -1210,208 +1566,324 @@ do_iadd:
         case 'if_icmplt':
         case 'if_icmpge':
         case 'if_icmpgt':
-        case 'if_icmple':
+        case 'if_icmple': {
+          const targetMatch = mnemonic.match(/target:\s*([0-9a-fA-F]+)/);
+          const targetStr = targetMatch ? `0x${targetMatch[1]}` : 'target';
           return {
-            title: op.toUpperCase(),
-            transition: `${op} -> target offset`,
-            desc: 'Evaluates branch condition; if true, jumps PC to relative target address, otherwise falls through.',
-            callout: 'Evaluated branch condition; updated control flow.'
+            title: `${op} ${arg}`,
+            transition: `cond ? pc = ${targetStr} : fallthrough`,
+            desc: `Will evaluate branch condition; if true, will jump to <code>${targetStr}</code>, otherwise fall through.`
           };
-        case 'goto':
+        }
+        case 'goto': {
+          const targetMatch = mnemonic.match(/target:\s*([0-9a-fA-F]+)/);
+          const targetStr = targetMatch ? `0x${targetMatch[1]}` : 'target';
           return {
-            title: 'GOTO',
-            transition: 'pc = pc + offset',
-            desc: 'Unconditional relative jump; updates program counter to target address.',
-            callout: 'Jumped execution to target instruction address.'
+            title: `goto ${targetStr}`,
+            transition: `pc = ${targetStr}`,
+            desc: `Will jump unconditionally to instruction at <code>${targetStr}</code>.`
           };
-        case 'invokestatic':
+        }
+        case 'invokestatic': {
+          const targetId = parseInt((arg || '').replace('fn_', ''), 10);
+          const sig = !isNaN(targetId) ? getFnSignature(targetId) : arg;
+          const fnObj = currentTrace && currentTrace.functions ? currentTrace.functions.find(f => f.id === targetId) : null;
+          const nargs = fnObj ? fnObj.num_args : 0;
+          const argDesc = nargs > 0 ? `args (${nargs})` : 'no args';
           return {
-            title: `INVOKESTATIC (${arg})`,
-            transition: `S, args -> S (frame allocated)`,
-            desc: 'Pushes caller frame onto call stack, creates child activation frame with arguments, and jumps to function.',
-            callout: `Pushed new activation frame; depth is now ${step.call_stack ? step.call_stack.length : 1}.`
+            title: `invokestatic ${arg}`,
+            transition: `S, ${argDesc} -> S (new frame)`,
+            desc: `Will freeze caller PC at return address <code>${formatHexPc(step.pc + 3)}</code>, push activation frame for <code>${sig}</code> (call depth ${depth} &rarr; ${depth + 1}), and jump to <code>0x0000</code>.`
           };
+        }
         case 'invokenative':
           return {
-            title: `INVOKENATIVE (${arg})`,
-            transition: `S, args -> S, ret`,
-            desc: 'Dispatches execution to native C host library function and pushes return value onto stack.',
-            callout: 'Executed native host library function.'
+            title: `invokenative ${arg}`,
+            transition: 'S, args -> S, ret',
+            desc: `Will invoke native host function <code>${arg}</code> and push its return value onto the stack.`
           };
         case 'return':
-          if (step.call_stack && step.call_stack.length > 1) {
+          if (depth > 1) {
             return {
-              title: 'RETURN',
+              title: 'return',
               transition: 'S, v -> S_caller, v',
-              desc: 'Pops return value, deallocates current activation frame, and resumes caller execution.',
-              callout: 'Deallocated activation frame; restored caller frame.'
-            };
-          } else {
-            return {
-              title: 'PROCESS TERMINATION',
-              transition: 'return | S, v -> exit(v)',
-              desc: 'Entry function _c0_main finished execution; return value emitted as process exit code.',
-              callout: 'Execution complete; process exit code emitted.'
+              desc: `Will pop the return value, deallocate the current frame (call depth ${depth} &rarr; ${depth - 1}), and resume caller with the return value.`
             };
           }
+          return {
+            title: 'return (exit)',
+            transition: 'S, v -> exit(v)',
+            desc: `Will return from <code>_c0_main</code> and terminate execution with exit code <code>${currentTrace ? currentTrace.return_value : 0}</code>.`
+          };
         case 'new':
           return {
-            title: `NEW (${arg} BYTES)`,
-            transition: `new ${arg} | S -> S, ptr`,
-            desc: `Allocates ${arg} zero-initialized bytes on the dynamic heap and pushes base pointer.`,
-            callout: 'Allocated struct memory block on heap.'
+            title: `new ${arg}`,
+            transition: 'S -> S, ptr',
+            desc: `Will allocate ${arg} zero-initialized bytes on the dynamic heap and push the pointer.`
           };
         case 'newarray':
           return {
-            title: `NEWARRAY (${arg} B/ELT)`,
-            transition: `newarray ${arg} | S, count -> S, ptr`,
-            desc: `Pops count, allocates bounded array of ${arg}-byte elements on dynamic heap, and pushes pointer.`,
-            callout: 'Allocated bounded dynamic array on heap.'
+            title: `newarray ${arg}`,
+            transition: 'S, count -> S, ptr',
+            desc: `Will pop element count, allocate a bounded array of ${arg}-byte elements on the heap, and push its pointer.`
           };
         case 'aadds':
           return {
-            title: 'AADDS',
+            title: 'aadds',
             transition: 'S, arr, idx -> S, &arr[idx]',
-            desc: 'Guards bounds (0 <= idx < count), computes element address &arr[idx], and pushes pointer.',
-            callout: 'Bounds verified; pushed element address pointer.'
+            desc: 'Will bounds-check <code>idx</code> and push the element address <code>&amp;arr[idx]</code>.'
           };
         case 'aaddf':
           return {
-            title: `AADDF (+${arg}B)`,
-            transition: `S, struct_ptr -> S, &(struct_ptr->field)`,
-            desc: `Computes field address inside struct at byte offset ${arg} and pushes pointer.`,
-            callout: `Computed struct field offset +${arg} bytes.`
+            title: `aaddf +${arg}`,
+            transition: 'S, ptr -> S, &(ptr->field)',
+            desc: `Will compute struct field address at byte offset <code>+${arg}</code> and push the pointer.`
           };
         case 'arraylength':
           return {
-            title: 'ARRAYLENGTH',
-            transition: 'S, arr_ptr -> S, count',
-            desc: 'Reads length header from bounded array and pushes element count onto stack.',
-            callout: 'Loaded array length metadata onto stack.'
-          };
-        case 'nop':
-          return {
-            title: 'NOP',
-            transition: 'S -> S',
-            desc: 'No-operation instruction; advances program counter without altering stack state.',
-            callout: 'Executed NOP; stack unmodified.'
-          };
-        case 'athrow':
-          return {
-            title: 'ATHROW',
-            transition: 'S, err -> abort',
-            desc: 'Throws runtime exception and aborts execution with diagnostic message.',
-            callout: 'User exception triggered; execution aborted.'
+            title: 'arraylength',
+            transition: 'S, arr -> S, count',
+            desc: 'Will pop array pointer and push its element count.'
           };
         case 'imload':
           return {
-            title: 'IMLOAD',
+            title: 'imload',
             transition: 'S, ptr -> S, *ptr',
-            desc: 'Dereferences memory address pointer and pushes 32-bit integer read from heap.',
-            callout: 'Read 32-bit integer from heap memory.'
+            desc: 'Will pop pointer and push the 32-bit integer stored at that heap address.'
           };
         case 'imstore':
           return {
-            title: 'IMSTORE',
+            title: 'imstore',
             transition: 'S, ptr, val -> S',
-            desc: 'Pops 32-bit integer and heap pointer, writing value directly to memory address.',
-            callout: 'Updated memory cell at target heap address.'
+            desc: 'Will pop value and pointer, and write the 32-bit integer to heap memory.'
           };
         case 'amload':
           return {
-            title: 'AMLOAD',
+            title: 'amload',
             transition: 'S, ptr -> S, *ptr',
-            desc: 'Dereferences address pointer and pushes pointer value read from heap.',
-            callout: 'Read pointer reference from heap memory.'
+            desc: 'Will pop pointer and push the pointer value stored at that heap address.'
           };
         case 'amstore':
           return {
-            title: 'AMSTORE',
+            title: 'amstore',
             transition: 'S, ptr, val -> S',
-            desc: 'Pops pointer value and heap pointer, writing reference to memory address.',
-            callout: 'Updated pointer cell at target heap address.'
+            desc: 'Will pop pointer value and target pointer, and write the reference to heap memory.'
+          };
+        case 'nop':
+          return {
+            title: 'nop',
+            transition: 'S -> S',
+            desc: 'No-operation; will advance PC without modifying stack or memory.'
+          };
+        case 'athrow':
+          return {
+            title: 'athrow',
+            transition: 'S, err -> trap',
+            desc: 'Will raise a runtime exception and abort execution.'
           };
         default:
           return {
-            title: mnemonic.toUpperCase(),
-            transition: mnemonic,
-            desc: 'Executing bytecode instruction at current program counter.',
-            callout: `Step ${idx} of program trace.`
+            title: mnemonic,
+            transition: 'S -> S\'',
+            desc: `Will execute <code>${mnemonic}</code> at <code>${formatHexPc(step.pc)}</code>.`
           };
       }
     }
 
-    // Shareable URL state
+    // URL state
     function updateUrlState() {
       try {
         const url = new URL(window.location.href);
         url.searchParams.set('program', demoSelect.value);
         url.searchParams.set('step', currentStepIdx);
         window.history.replaceState({}, '', url.toString());
-      } catch (e) {
-        // Fallback in case of local file origin restrictions
+      } catch (e) {}
+    }
+
+    // Resizable Call Stack Splitter
+    const SPLITTER_STORAGE_KEY = 'stackscope.callPanelHeight';
+    const DEFAULT_CALL_HEIGHT = 280;
+
+    function applyCallPanelHeight(heightPx, persist = false) {
+      const containerHeight = centerSplit.clientHeight;
+      const minH = 80;
+      const maxH = containerHeight > 0 ? Math.max(minH, Math.floor(containerHeight * 0.7)) : 600;
+      const clamped = Math.min(Math.max(heightPx, minH), maxH);
+      callPanel.style.height = clamped + 'px';
+      stackSplitter.setAttribute('aria-valuemin', String(minH));
+      stackSplitter.setAttribute('aria-valuemax', String(maxH));
+      stackSplitter.setAttribute('aria-valuenow', String(Math.round(clamped)));
+      if (persist) {
+        try { localStorage.setItem(SPLITTER_STORAGE_KEY, String(Math.round(clamped))); } catch (e) {}
       }
     }
 
-    // Load initial demo with query params support
-    window.addEventListener('DOMContentLoaded', () => {
-      let progKey = 'factorial';
-      let initialStep = 1;
-
+    (function initSplitter() {
       try {
-        const params = new URLSearchParams(window.location.search);
-        if (params.has('program')) progKey = params.get('program');
-        if (params.has('step')) {
-          const s = parseInt(params.get('step'), 10);
-          if (!isNaN(s) && s >= 0) initialStep = s;
+        const saved = parseInt(localStorage.getItem(SPLITTER_STORAGE_KEY) || '', 10);
+        if (!isNaN(saved) && saved >= 80) {
+          callPanel.style.height = saved + 'px';
         }
       } catch (e) {}
 
-      if (demoSelect) demoSelect.value = progKey;
+      let dragging = false;
+      let startY = 0;
+      let startHeight = DEFAULT_CALL_HEIGHT;
 
-      if (window.PRELOADED_DEMOS && window.PRELOADED_DEMOS[progKey]) {
-        loadTraceData(window.PRELOADED_DEMOS[progKey], initialStep);
-      } else if (window.PRELOADED_DEMOS && window.PRELOADED_DEMOS['factorial']) {
-        loadTraceData(window.PRELOADED_DEMOS['factorial'], initialStep);
-      }
-    });
+      stackSplitter.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        startY = e.clientY;
+        startHeight = callPanel.getBoundingClientRect().height;
+        stackSplitter.classList.add('dragging');
+        stackSplitter.setPointerCapture(e.pointerId);
+        e.preventDefault();
+      });
 
-    demoSelect.addEventListener('change', (e) => {
-      pause();
-      const demoKey = e.target.value;
-      if (window.PRELOADED_DEMOS && window.PRELOADED_DEMOS[demoKey]) {
-        loadTraceData(window.PRELOADED_DEMOS[demoKey], 0);
-      }
-      e.target.blur();
-    });
+      stackSplitter.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const delta = startY - e.clientY;
+        applyCallPanelHeight(startHeight + delta, false);
+      });
 
-    uploadBtn.addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        try {
-          const data = JSON.parse(event.target.result);
-          loadTraceData(data, 0);
-          statusBadge.textContent = 'CUSTOM TRACE';
-        } catch (err) {
-          alert('Invalid trace JSON file: ' + err.message);
+      function endDrag(e) {
+        if (!dragging) return;
+        dragging = false;
+        stackSplitter.classList.remove('dragging');
+        if (stackSplitter.hasPointerCapture(e.pointerId)) {
+          stackSplitter.releasePointerCapture(e.pointerId);
         }
-      };
-      reader.readAsText(file);
+        applyCallPanelHeight(callPanel.getBoundingClientRect().height, true);
+      }
+
+      stackSplitter.addEventListener('pointerup', endDrag);
+      stackSplitter.addEventListener('pointercancel', endDrag);
+
+      stackSplitter.addEventListener('dblclick', () => {
+        applyCallPanelHeight(DEFAULT_CALL_HEIGHT, true);
+      });
+
+      stackSplitter.addEventListener('keydown', (e) => {
+        const cur = callPanel.getBoundingClientRect().height;
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          applyCallPanelHeight(cur + 24, true);
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          applyCallPanelHeight(cur - 24, true);
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          applyCallPanelHeight(DEFAULT_CALL_HEIGHT, true);
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        const cur = callPanel.getBoundingClientRect().height;
+        if (cur > 0) applyCallPanelHeight(cur, false);
+      });
+    })();
+
+    // Stdout collapsible toggle
+    function setStdoutExpanded(expanded) {
+      stdoutExpanded = expanded;
+      stdoutPanel.classList.toggle('expanded', expanded);
+      stdoutPanel.classList.toggle('collapsed', !expanded);
+      stdoutToggleBtn.textContent = expanded ? 'Hide' : 'Show';
+      stdoutToggleBtn.setAttribute('aria-expanded', String(expanded));
+    }
+
+    stdoutToggleBtn.addEventListener('click', () => {
+      stdoutUserToggled = true;
+      setStdoutExpanded(!stdoutExpanded);
     });
 
+    // Timeline Scrubber
+    function buildTimelineMarkers(trace) {
+      timelineMarkers.innerHTML = '';
+      if (!trace || !trace.steps || trace.steps.length <= 1) return;
+      const total = trace.steps.length - 1;
+      const maxMarkers = 160;
+      const stepStride = trace.steps.length > maxMarkers ? Math.ceil(trace.steps.length / maxMarkers) : 1;
+
+      for (let i = 0; i < trace.steps.length; i += stepStride) {
+        const s = trace.steps[i];
+        let kind = null;
+        if (s.mnemonic.startsWith('invokestatic')) kind = 'call';
+        else if (s.mnemonic === 'return') kind = 'ret';
+        else if (s.mnemonic.startsWith('new')) kind = 'alloc';
+
+        if (kind) {
+          const tick = document.createElement('span');
+          tick.className = `timeline-tick ${kind}`;
+          tick.style.left = `${(i / total) * 100}%`;
+          timelineMarkers.appendChild(tick);
+        }
+      }
+    }
+
+    function stepIndexFromPointer(clientX) {
+      if (!currentTrace || !currentTrace.steps || currentTrace.steps.length <= 1) return 0;
+      const rect = timelineTrack.getBoundingClientRect();
+      const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+      return Math.round(ratio * (currentTrace.steps.length - 1));
+    }
+
+    (function initTimelineScrubber() {
+      let scrubbing = false;
+
+      timelineTrack.addEventListener('pointerdown', (e) => {
+        scrubbing = true;
+        pause();
+        timelineTrack.setPointerCapture(e.pointerId);
+        const idx = stepIndexFromPointer(e.clientX);
+        renderStep(idx);
+        e.preventDefault();
+      });
+
+      timelineTrack.addEventListener('pointermove', (e) => {
+        if (!currentTrace || !currentTrace.steps || currentTrace.steps.length === 0) return;
+        const idx = stepIndexFromPointer(e.clientX);
+        const total = Math.max(1, currentTrace.steps.length - 1);
+        const pct = (idx / total) * 100;
+        const s = currentTrace.steps[idx];
+        timelineTooltip.textContent = `cycle ${idx} · ${s.mnemonic}`;
+        timelineTooltip.style.left = `${pct}%`;
+        timelineTooltip.style.display = 'block';
+
+        if (scrubbing) {
+          renderStep(idx);
+        }
+      });
+
+      function endScrub(e) {
+        if (!scrubbing) return;
+        scrubbing = false;
+        if (timelineTrack.hasPointerCapture(e.pointerId)) {
+          timelineTrack.releasePointerCapture(e.pointerId);
+        }
+      }
+
+      timelineTrack.addEventListener('pointerup', endScrub);
+      timelineTrack.addEventListener('pointercancel', endScrub);
+      timelineTrack.addEventListener('pointerleave', () => {
+        if (!scrubbing) timelineTooltip.style.display = 'none';
+      });
+    })();
+
+    // Load Trace
     function loadTraceData(data, initialStep = 0) {
       currentTrace = data;
       activeTabFnId = 0;
+      lastRenderedStepIdx = -1;
+      stdoutUserToggled = false;
 
-      const maxStep = (data.steps ? data.steps.length - 1 : 0);
+      const maxStep = data.steps ? data.steps.length - 1 : 0;
       currentStepIdx = Math.min(Math.max(0, initialStep), maxStep);
 
-      scrubber.min = 0;
-      scrubber.max = maxStep;
-      scrubber.value = currentStepIdx;
+      timelineTrack.setAttribute('aria-valuemax', String(maxStep));
+      buildTimelineMarkers(data);
+
+      const hasStdout = data.steps && data.steps.some(s => s.stdout && s.stdout.length > 0);
+      setStdoutExpanded(Boolean(hasStdout));
 
       renderFunctionTabs();
       renderStep(currentStepIdx);
@@ -1423,8 +1895,11 @@ do_iadd:
 
       currentTrace.functions.forEach(fn => {
         const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('role', 'tab');
+        btn.setAttribute('aria-selected', String(fn.id === activeTabFnId));
         btn.className = `fn-tab-btn ${fn.id === activeTabFnId ? 'active' : ''}`;
-        btn.textContent = `${fn.name || 'fn_' + fn.id} (${fn.id})`;
+        btn.textContent = getFnDisplayName(fn.id);
         btn.onclick = () => {
           activeTabFnId = fn.id;
           renderFunctionTabs();
@@ -1434,6 +1909,21 @@ do_iadd:
       });
     }
 
+    function getInstructionMarker(mnemonic) {
+      if (mnemonic.startsWith('invokestatic') || mnemonic.startsWith('invokenative')) return '↘';
+      if (mnemonic === 'return') return '↩';
+      if (mnemonic.startsWith('if') || mnemonic.startsWith('goto')) return '↪';
+      return '';
+    }
+
+    function getResolvedTargetLabel(mnemonic) {
+      if (mnemonic.startsWith('invokestatic ')) {
+        const m = mnemonic.match(/fn_(\d+)/);
+        if (m) return `→ ${getFnSignature(parseInt(m[1], 10))}`;
+      }
+      return '';
+    }
+
     function renderBytecode() {
       bytecodeListing.innerHTML = '';
       if (!currentTrace || !currentTrace.functions) return;
@@ -1441,24 +1931,33 @@ do_iadd:
       const fn = currentTrace.functions.find(f => f.id === activeTabFnId);
       if (!fn) return;
 
-      currentFnLabel.textContent = fn.name || 'fn_' + fn.id;
-      if (fnMetaArgs) fnMetaArgs.textContent = `ARGS: ${fn.num_args}`;
-      if (fnMetaVars) fnMetaVars.textContent = `LOCALS: ${fn.num_vars}`;
-      if (fnMetaCodeLen) fnMetaCodeLen.textContent = `LEN: ${fn.code_length}B`;
+      currentFnLabel.textContent = getFnSignature(fn.id);
+      fnMetaArgs.textContent = `args: ${fn.num_args}`;
+      fnMetaVars.textContent = `locals: ${fn.num_vars}`;
+      fnMetaCodeLen.textContent = `size: ${fn.code_length} B`;
 
       const step = (currentTrace.steps && currentTrace.steps[currentStepIdx]) || null;
-      const isCurrentExecutingFn = (step && step.fn_id === activeTabFnId);
+      const isCurrentExecutingFn = Boolean(step && step.fn_id === activeTabFnId);
 
       fn.instructions.forEach(ins => {
         const div = document.createElement('div');
         const isActive = isCurrentExecutingFn && (step.pc === ins.pc);
         div.className = `asm-row ${isActive ? 'active' : ''}`;
+
+        const marker = isActive ? '▶' : getInstructionMarker(ins.mnemonic);
+        const resolved = getResolvedTargetLabel(ins.mnemonic);
+
         div.innerHTML = `
-          <span class="asm-pc">0x${ins.pc.toString(16).padStart(4, '0')}</span>
+          <span class="asm-gutter" aria-hidden="true">${marker}</span>
+          <span class="asm-pc">${formatHexPc(ins.pc)}</span>
           <span class="asm-mnemonic">${ins.mnemonic}</span>
+          ${resolved ? `<span class="asm-resolved">${resolved}</span>` : ''}
         `;
+
         if (isActive) {
-          setTimeout(() => div.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 10);
+          requestAnimationFrame(() => {
+            div.scrollIntoView({ block: 'nearest' });
+          });
         }
         bytecodeListing.appendChild(div);
       });
@@ -1473,120 +1972,168 @@ do_iadd:
 
     function renderStep(idx) {
       if (!currentTrace || !currentTrace.steps || !currentTrace.steps[idx]) return;
-      currentStepIdx = idx;
-      const step = currentTrace.steps[idx];
-      const prevStep = (idx > 0 && currentTrace.steps) ? currentTrace.steps[idx - 1] : null;
+      const prevIdx = lastRenderedStepIdx;
+      const isBackward = prevIdx >= 0 && idx < prevIdx;
+      const prevStep = (prevIdx >= 0 && currentTrace.steps[prevIdx]) ? currentTrace.steps[prevIdx] : null;
 
-      // Update Pedagogical Narrative Engine
-      const concept = getInstructionConcept(step.mnemonic, step, idx, currentTrace.steps.length);
+      currentStepIdx = idx;
+      lastRenderedStepIdx = idx;
+      const step = currentTrace.steps[idx];
+      const maxStep = currentTrace.steps.length - 1;
+
+      // Current instruction card
+      const concept = getInstructionConcept(step.mnemonic, step);
       mechanicsTitle.textContent = concept.title;
       mechanicsTransition.textContent = concept.transition;
       mechanicsDesc.innerHTML = concept.desc;
-      mechanicsCalloutText.textContent = concept.callout;
 
-      // Auto-switch function tab if needed
+      // Auto-switch function tab to executing function
       if (step.fn_id !== activeTabFnId) {
         activeTabFnId = step.fn_id;
         renderFunctionTabs();
       }
       renderBytecode();
 
-      // Update Scrubber & Display
-      scrubber.value = idx;
-      stepDisplay.textContent = `CYCLE ${idx} / ${currentTrace.steps.length - 1}`;
+      // Update timeline scrubber & cycle counter
+      const pct = maxStep > 0 ? (idx / maxStep) * 100 : 0;
+      timelineFill.style.width = `${pct}%`;
+      timelineThumb.style.left = `${pct}%`;
+      timelineTrack.setAttribute('aria-valuenow', String(idx));
+      stepDisplay.textContent = `cycle ${idx} / ${maxStep}`;
       updateUrlState();
 
-      // Status
-      if (idx === currentTrace.steps.length - 1) {
-        statusBadge.textContent = `HALTED (RET: ${currentTrace.return_value})`;
-        statusBadge.className = 'telemetry-tag finished';
+      // Status chip
+      if (idx === maxStep) {
+        statusBadge.textContent = `Halted · ret ${currentTrace.return_value}`;
+        statusBadge.className = 'status-chip halted';
       } else {
-        statusBadge.textContent = `RUNNING [PC: 0x${step.pc.toString(16).padStart(4, '0')}]`;
-        statusBadge.className = 'telemetry-tag active';
+        statusBadge.textContent = `Cycle ${idx} · ${getFnDisplayName(step.fn_id)}`;
+        statusBadge.className = 'status-chip';
       }
 
-      // Operand Stack
+      // Operand Stack (top of stack at top, bottom-anchored via first-child margin-top:auto)
       operandStack.innerHTML = '';
       if (step.stack && step.stack.length > 0) {
-        const stackGrew = prevStep ? (step.stack.length > (prevStep.stack ? prevStep.stack.length : 0)) : true;
-        step.stack.forEach((item, sIdx) => {
+        const prevLen = prevStep && prevStep.stack ? prevStep.stack.length : 0;
+        const stackGrew = prevStep ? step.stack.length > prevLen : false;
+        const stackShrank = prevStep ? step.stack.length < prevLen : false;
+
+        for (let sIdx = step.stack.length - 1; sIdx >= 0; sIdx--) {
+          const item = step.stack[sIdx];
+          const isTop = sIdx === step.stack.length - 1;
           const div = document.createElement('div');
-          const isTop = (sIdx === step.stack.length - 1);
-          const shouldFlash = isTop && stackGrew;
-          div.className = `stack-cell ${isTop ? 'top-cell' : ''} ${shouldFlash ? 'flash-change' : ''}`;
+
+          let animClass = '';
+          if (isTop && stackGrew) {
+            animClass = isBackward ? 'anim-push-bwd' : 'anim-push-fwd';
+          } else if (isTop && stackShrank) {
+            animClass = 'anim-flash-rem';
+          }
+
+          div.className = `stack-cell ${isTop ? 'top-cell' : ''} ${animClass}`;
           if (item.type === 'ptr') {
             div.setAttribute('data-addr', item.addr);
             div.onmouseenter = () => highlightAddress(item.addr);
             div.onmouseleave = () => unhighlightAddress(item.addr);
           }
+
+          const valText = item.type === 'int' ? String(item.val) : item.addr;
+          const typeClass = `type-${item.type || 'int'}`;
           div.innerHTML = `
-            <span class="stack-val-text">${item.type === 'int' ? item.val : item.addr}</span>
-            <span class="tag-pill ${item.type === 'int' ? 'tag-int' : 'tag-ptr'}">${item.type}</span>
+            <div class="stack-cell-left">
+              <span class="stack-idx">[${sIdx}]</span>
+              <span class="stack-val-text">${valText}</span>
+            </div>
+            <div class="stack-cell-right">
+              ${isTop ? '<span class="top-badge">top</span>' : ''}
+              <span class="type-tag ${typeClass}">${item.type}</span>
+            </div>
           `;
           operandStack.appendChild(div);
-        });
-        stackSizeLabel.textContent = `${step.stack.length} ITEMS`;
+        }
+        operandStack.scrollTop = 0;
+        stackSizeLabel.textContent = `${step.stack.length} ${step.stack.length === 1 ? 'item' : 'items'}`;
       } else {
-        operandStack.innerHTML = '<div class="null-state">Stack empty (sp = 0)</div>';
-        stackSizeLabel.textContent = '0 ITEMS';
+        operandStack.innerHTML = '<div class="null-state">Stack is empty (sp = 0)</div>';
+        stackSizeLabel.textContent = '0 items';
       }
 
       // Call Stack
       callStack.innerHTML = '';
       if (step.call_stack) {
-        callDepthLabel.textContent = `DEPTH: ${step.call_stack.length}`;
-        const framePushed = prevStep ? (step.call_stack.length > (prevStep.call_stack ? prevStep.call_stack.length : 0)) : false;
+        const depth = step.call_stack.length;
+        callDepthLabel.textContent = `depth: ${depth}`;
+        const prevDepth = prevStep && prevStep.call_stack ? prevStep.call_stack.length : depth;
+        const framePushed = depth > prevDepth;
 
-        let vstoreTarget = -1;
-        if (step.mnemonic.startsWith('vstore')) {
-          vstoreTarget = parseInt(step.mnemonic.split(' ')[1] || '-1', 10);
-        }
+        const prevTopFrame = prevStep && prevStep.call_stack && prevStep.call_stack.length > 0
+          ? prevStep.call_stack[prevStep.call_stack.length - 1]
+          : null;
 
         [...step.call_stack].reverse().forEach((frame, fIdx) => {
-          const isTop = (fIdx === 0);
-          const fnObj = currentTrace.functions.find(f => f.id === frame.fn_id);
-          const fnName = fnObj ? fnObj.name : `fn_${frame.fn_id}`;
+          const isTop = fIdx === 0;
+          const fnSig = getFnSignature(frame.fn_id);
+          const pcLabel = isTop ? `pc ${formatHexPc(frame.pc)}` : `ret ${formatHexPc(frame.pc)}`;
 
           const div = document.createElement('div');
-          div.className = `frame-box ${isTop ? 'active-frame' : ''} ${(isTop && framePushed) ? 'flash-change' : ''}`;
+          let frameAnim = '';
+          if (isTop && framePushed) {
+            frameAnim = isBackward ? 'anim-push-bwd' : 'anim-push-fwd';
+          }
+          div.className = `frame-box ${isTop ? 'active-frame' : ''} ${frameAnim}`;
 
-          let localsHtml = '';
+          let localsSection = '';
           if (frame.locals && frame.locals.length > 0) {
+            let rows = '';
             frame.locals.forEach((v, vIdx) => {
-              const isPtr = (v.type === 'ptr');
-              const localChanged = isTop && (vIdx === vstoreTarget);
-              localsHtml += `
-                <div class="local-field ${localChanged ? 'flash-change' : ''}" ${isPtr ? `data-addr="${v.addr}" onmouseenter="highlightAddress('${v.addr}')" onmouseleave="unhighlightAddress('${v.addr}')"` : ''}>
-                  <div class="local-meta">V[${vIdx}] ${v.type}</div>
-                  <div class="local-data">${v.type === 'int' ? v.val : v.addr}</div>
-                </div>
+              const isPtr = v.type === 'ptr';
+              const valStr = v.type === 'int' ? String(v.val) : v.addr;
+              let changed = false;
+              if (isTop && prevTopFrame && prevTopFrame.fn_id === frame.fn_id && prevDepth === depth) {
+                const pv = prevTopFrame.locals && prevTopFrame.locals[vIdx];
+                if (pv && (pv.val !== v.val || pv.addr !== v.addr || pv.type !== v.type)) {
+                  changed = true;
+                }
+              }
+              rows += `
+                <tr class="${changed ? 'local-changed anim-flash-add' : ''}" ${isPtr ? `data-addr="${v.addr}" onmouseenter="highlightAddress('${v.addr}')" onmouseleave="unhighlightAddress('${v.addr}')"` : ''}>
+                  <td>V[${vIdx}]</td>
+                  <td><span class="type-tag type-${v.type}">${v.type}</span></td>
+                  <td>${valStr}</td>
+                </tr>
               `;
             });
+            localsSection = `
+              <table class="locals-table">
+                <thead><tr><th>Slot</th><th>Type</th><th>Value</th></tr></thead>
+                <tbody>${rows}</tbody>
+              </table>
+            `;
+          } else {
+            localsSection = '<div class="locals-empty">No locals</div>';
           }
 
           div.innerHTML = `
             <div class="frame-bar">
-              <span>${fnName}</span>
-              <span>PC: 0x${frame.pc.toString(16).padStart(4, '0')}</span>
+              <span>${fnSig}</span>
+              <span class="frame-pc">${pcLabel}</span>
             </div>
-            <div class="frame-contents">
-              <div style="font-size: 0.65rem; color: var(--text-muted); margin-bottom: 2px;">LOCAL STORAGE:</div>
-              <div class="locals-matrix">${localsHtml}</div>
-            </div>
+            <div class="frame-contents">${localsSection}</div>
           `;
           callStack.appendChild(div);
         });
       }
 
-      // Heap Objects
+      // Heap
       heapContainer.innerHTML = '';
       if (step.heap && step.heap.length > 0) {
-        heapCountLabel.textContent = `${step.heap.length} BLOCKS`;
+        heapPanel.classList.remove('collapsed');
+        heapCountLabel.textContent = `${step.heap.length} ${step.heap.length === 1 ? 'block' : 'blocks'}`;
         const heapMutated = step.mnemonic.startsWith('new') || step.mnemonic.startsWith('imstore') || step.mnemonic.startsWith('amstore');
 
-        step.heap.forEach((obj, hIdx) => {
+        step.heap.forEach(obj => {
           const div = document.createElement('div');
-          div.className = `heap-card ${heapMutated ? 'flash-change' : ''}`;
+          div.className = `heap-card ${heapMutated ? 'anim-flash-add' : ''}`;
           div.setAttribute('data-addr', obj.addr);
           div.onmouseenter = () => highlightAddress(obj.addr);
           div.onmouseleave = () => unhighlightAddress(obj.addr);
@@ -1601,33 +2148,42 @@ do_iadd:
             }
             bodyHtml = `<div class="heap-slots">${cells}</div>`;
           } else {
-            bodyHtml = `<div style="font-size: 0.72rem; color: var(--text-muted);">Contiguous struct buffer (${obj.size} bytes)</div>`;
+            bodyHtml = `<div style="font-size: var(--text-xs); color: var(--text-muted);">Struct (${obj.size} bytes)</div>`;
           }
 
           div.innerHTML = `
             <div class="heap-card-meta">
-              <span>${obj.kind.toUpperCase()} @ ${obj.addr}</span>
-              <span>${obj.count ? obj.count + ' ELTS' : obj.size + ' B'}</span>
+              <span>${obj.kind} @ ${obj.addr}</span>
+              <span>${obj.count !== undefined ? obj.count + ' elts' : obj.size + ' B'}</span>
             </div>
             ${bodyHtml}
           `;
           heapContainer.appendChild(div);
         });
       } else {
-        heapCountLabel.textContent = '0 BLOCKS';
-        heapContainer.innerHTML = '<div class="null-state">No dynamic heap allocations active</div>';
+        heapPanel.classList.add('collapsed');
+        heapCountLabel.textContent = '0 blocks';
+        heapContainer.innerHTML = '<div class="null-state">No heap allocations</div>';
       }
 
-      // Console
-      consoleOutput.textContent = step.stdout || '';
+      // Stdout
+      const outText = step.stdout || '';
+      consoleOutput.textContent = outText;
+      stdoutStatusLabel.textContent = outText.length > 0 ? `${outText.length} chars` : 'empty';
+      if (!stdoutUserToggled && outText.length > 0 && !stdoutExpanded) {
+        setStdoutExpanded(true);
+      }
     }
 
-    // Controls
+    // Playback controls
     function play() {
       if (!currentTrace || isPlaying) return;
+      if (currentStepIdx >= currentTrace.steps.length - 1) {
+        renderStep(0);
+      }
       isPlaying = true;
-      btnPlay.textContent = 'PAUSE';
-      btnPlay.classList.remove('btn-accent');
+      playLabel.textContent = 'Pause';
+      playIcon.innerHTML = PAUSE_SVG;
 
       const speed = parseInt(speedSelect.value, 10);
       playInterval = setInterval(() => {
@@ -1641,8 +2197,8 @@ do_iadd:
 
     function pause() {
       isPlaying = false;
-      btnPlay.textContent = 'RUN';
-      btnPlay.classList.add('btn-accent');
+      playLabel.textContent = 'Run';
+      playIcon.innerHTML = PLAY_SVG;
       if (playInterval) {
         clearInterval(playInterval);
         playInterval = null;
@@ -1650,8 +2206,7 @@ do_iadd:
     }
 
     btnPlay.addEventListener('click', () => {
-      if (isPlaying) pause();
-      else play();
+      if (isPlaying) pause(); else play();
     });
 
     btnNext.addEventListener('click', () => {
@@ -1678,11 +2233,6 @@ do_iadd:
       if (currentTrace) renderStep(currentTrace.steps.length - 1);
     });
 
-    scrubber.addEventListener('input', (e) => {
-      pause();
-      renderStep(parseInt(e.target.value, 10));
-    });
-
     speedSelect.addEventListener('change', () => {
       if (isPlaying) {
         pause();
@@ -1690,7 +2240,36 @@ do_iadd:
       }
     });
 
-    // Architecture Guide Modal Logic
+    demoSelect.addEventListener('change', (e) => {
+      pause();
+      const demoKey = e.target.value;
+      if (window.PRELOADED_DEMOS && window.PRELOADED_DEMOS[demoKey]) {
+        loadTraceData(window.PRELOADED_DEMOS[demoKey], 0);
+      }
+      e.target.blur();
+    });
+
+    uploadBtn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const data = JSON.parse(event.target.result);
+          if (!data || !Array.isArray(data.steps) || !Array.isArray(data.functions)) {
+            throw new Error('Missing functions or steps array');
+          }
+          loadTraceData(data, 0);
+          statusBadge.textContent = 'Custom trace';
+        } catch (err) {
+          alert('Invalid trace JSON file: ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // Spec Modal
     const specBtn = document.getElementById('specBtn');
     const specModal = document.getElementById('specModal');
     const closeSpecBtn = document.getElementById('closeSpecBtn');
@@ -1714,21 +2293,25 @@ do_iadd:
       tab.addEventListener('click', () => {
         specTabs.forEach(t => t.classList.remove('active'));
         specPanes.forEach(p => p.style.display = 'none');
-
         tab.classList.add('active');
-        const targetId = tab.getAttribute('data-tab');
-        const targetPane = document.getElementById(targetId);
+        const targetPane = document.getElementById(tab.getAttribute('data-tab'));
         if (targetPane) targetPane.style.display = 'block';
       });
     });
 
-    // Keyboard Shortcuts
+    // Keyboard shortcuts (ignored when typing in inputs/selects or resizing splitter)
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         specModal.style.display = 'none';
         return;
       }
-      if (e.target.tagName === 'INPUT') return;
+      const tag = e.target.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || e.target.isContentEditable) {
+        return;
+      }
+      if (e.target === stackSplitter && (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'Home')) {
+        return;
+      }
       if (e.code === 'Space') {
         e.preventDefault();
         if (isPlaying) pause(); else play();
@@ -1744,8 +2327,31 @@ do_iadd:
       } else if (e.code === 'End') {
         e.preventDefault();
         btnEnd.click();
-      } else if (e.code === 'KeyR' && !e.ctrlKey && !e.metaKey) {
+      } else if (e.code === 'KeyR' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         btnReset.click();
+      }
+    });
+
+    // Initial load
+    window.addEventListener('DOMContentLoaded', () => {
+      let progKey = 'factorial';
+      let initialStep = 0;
+
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.has('program')) progKey = params.get('program');
+        if (params.has('step')) {
+          const s = parseInt(params.get('step'), 10);
+          if (!isNaN(s) && s >= 0) initialStep = s;
+        }
+      } catch (e) {}
+
+      if (demoSelect && window.PRELOADED_DEMOS && window.PRELOADED_DEMOS[progKey]) {
+        demoSelect.value = progKey;
+        loadTraceData(window.PRELOADED_DEMOS[progKey], initialStep);
+      } else if (window.PRELOADED_DEMOS && window.PRELOADED_DEMOS['factorial']) {
+        demoSelect.value = 'factorial';
+        loadTraceData(window.PRELOADED_DEMOS['factorial'], initialStep);
       }
     });
   </script>
