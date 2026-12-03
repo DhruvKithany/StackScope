@@ -41,7 +41,7 @@
       "mnemonic": "bipush 5",
       "stack": [],
       "call_stack": [
-        {"fn_id": 0, "pc": 0, "locals": [{"type": "int", "val": 0}]}
+        {"fn_id": 0, "pc": 0, "locals": []}
       ],
       "heap": [],
       "stdout": ""
@@ -53,7 +53,7 @@
       "mnemonic": "invokestatic fn_1",
       "stack": [{"type": "int", "val": 5}],
       "call_stack": [
-        {"fn_id": 0, "pc": 2, "locals": [{"type": "int", "val": 0}]}
+        {"fn_id": 0, "pc": 2, "locals": []}
       ],
       "heap": [],
       "stdout": ""
@@ -65,8 +65,8 @@
       "mnemonic": "vload V[0]",
       "stack": [],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]}
+        {"fn_id": 0, "pc": 5, "locals": []},
+        {"fn_id": 1, "pc": 0, "locals": [{"type": "int", "val": 5}]}
       ],
       "heap": [],
       "stdout": ""
@@ -78,8 +78,8 @@
       "mnemonic": "ifeq 15 (target: 0011)",
       "stack": [{"type": "int", "val": 5}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]}
+        {"fn_id": 0, "pc": 5, "locals": []},
+        {"fn_id": 1, "pc": 2, "locals": [{"type": "int", "val": 5}]}
       ],
       "heap": [],
       "stdout": ""
@@ -91,8 +91,8 @@
       "mnemonic": "vload V[0]",
       "stack": [],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]}
+        {"fn_id": 0, "pc": 5, "locals": []},
+        {"fn_id": 1, "pc": 5, "locals": [{"type": "int", "val": 5}]}
       ],
       "heap": [],
       "stdout": ""
@@ -104,8 +104,8 @@
       "mnemonic": "vload V[0]",
       "stack": [{"type": "int", "val": 5}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]}
+        {"fn_id": 0, "pc": 5, "locals": []},
+        {"fn_id": 1, "pc": 7, "locals": [{"type": "int", "val": 5}]}
       ],
       "heap": [],
       "stdout": ""
@@ -117,8 +117,8 @@
       "mnemonic": "bipush 1",
       "stack": [{"type": "int", "val": 5}, {"type": "int", "val": 5}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]}
+        {"fn_id": 0, "pc": 5, "locals": []},
+        {"fn_id": 1, "pc": 9, "locals": [{"type": "int", "val": 5}]}
       ],
       "heap": [],
       "stdout": ""
@@ -130,8 +130,8 @@
       "mnemonic": "isub",
       "stack": [{"type": "int", "val": 5}, {"type": "int", "val": 5}, {"type": "int", "val": 1}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]}
+        {"fn_id": 0, "pc": 5, "locals": []},
+        {"fn_id": 1, "pc": 11, "locals": [{"type": "int", "val": 5}]}
       ],
       "heap": [],
       "stdout": ""
@@ -143,8 +143,8 @@
       "mnemonic": "invokestatic fn_1",
       "stack": [{"type": "int", "val": 5}, {"type": "int", "val": 4}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]}
+        {"fn_id": 0, "pc": 5, "locals": []},
+        {"fn_id": 1, "pc": 12, "locals": [{"type": "int", "val": 5}]}
       ],
       "heap": [],
       "stdout": ""
@@ -156,9 +156,9 @@
       "mnemonic": "vload V[0]",
       "stack": [],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]}
+        {"fn_id": 0, "pc": 5, "locals": []},
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
+        {"fn_id": 1, "pc": 0, "locals": [{"type": "int", "val": 4}]}
       ],
       "heap": [],
       "stdout": ""
@@ -170,9 +170,9 @@
       "mnemonic": "ifeq 15 (target: 0011)",
       "stack": [{"type": "int", "val": 4}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]}
+        {"fn_id": 0, "pc": 5, "locals": []},
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
+        {"fn_id": 1, "pc": 2, "locals": [{"type": "int", "val": 4}]}
       ],
       "heap": [],
       "stdout": ""
@@ -184,9 +184,9 @@
       "mnemonic": "vload V[0]",
       "stack": [],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]}
+        {"fn_id": 0, "pc": 5, "locals": []},
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
+        {"fn_id": 1, "pc": 5, "locals": [{"type": "int", "val": 4}]}
       ],
       "heap": [],
       "stdout": ""
@@ -198,9 +198,9 @@
       "mnemonic": "vload V[0]",
       "stack": [{"type": "int", "val": 4}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]}
+        {"fn_id": 0, "pc": 5, "locals": []},
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
+        {"fn_id": 1, "pc": 7, "locals": [{"type": "int", "val": 4}]}
       ],
       "heap": [],
       "stdout": ""
@@ -212,9 +212,9 @@
       "mnemonic": "bipush 1",
       "stack": [{"type": "int", "val": 4}, {"type": "int", "val": 4}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]}
+        {"fn_id": 0, "pc": 5, "locals": []},
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
+        {"fn_id": 1, "pc": 9, "locals": [{"type": "int", "val": 4}]}
       ],
       "heap": [],
       "stdout": ""
@@ -226,9 +226,9 @@
       "mnemonic": "isub",
       "stack": [{"type": "int", "val": 4}, {"type": "int", "val": 4}, {"type": "int", "val": 1}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]}
+        {"fn_id": 0, "pc": 5, "locals": []},
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
+        {"fn_id": 1, "pc": 11, "locals": [{"type": "int", "val": 4}]}
       ],
       "heap": [],
       "stdout": ""
@@ -240,9 +240,9 @@
       "mnemonic": "invokestatic fn_1",
       "stack": [{"type": "int", "val": 4}, {"type": "int", "val": 3}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]}
+        {"fn_id": 0, "pc": 5, "locals": []},
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
+        {"fn_id": 1, "pc": 12, "locals": [{"type": "int", "val": 4}]}
       ],
       "heap": [],
       "stdout": ""
@@ -254,10 +254,10 @@
       "mnemonic": "vload V[0]",
       "stack": [],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
+        {"fn_id": 1, "pc": 0, "locals": [{"type": "int", "val": 3}]}
       ],
       "heap": [],
       "stdout": ""
@@ -269,10 +269,10 @@
       "mnemonic": "ifeq 15 (target: 0011)",
       "stack": [{"type": "int", "val": 3}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
+        {"fn_id": 1, "pc": 2, "locals": [{"type": "int", "val": 3}]}
       ],
       "heap": [],
       "stdout": ""
@@ -284,10 +284,10 @@
       "mnemonic": "vload V[0]",
       "stack": [],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
+        {"fn_id": 1, "pc": 5, "locals": [{"type": "int", "val": 3}]}
       ],
       "heap": [],
       "stdout": ""
@@ -299,10 +299,10 @@
       "mnemonic": "vload V[0]",
       "stack": [{"type": "int", "val": 3}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
+        {"fn_id": 1, "pc": 7, "locals": [{"type": "int", "val": 3}]}
       ],
       "heap": [],
       "stdout": ""
@@ -314,10 +314,10 @@
       "mnemonic": "bipush 1",
       "stack": [{"type": "int", "val": 3}, {"type": "int", "val": 3}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
+        {"fn_id": 1, "pc": 9, "locals": [{"type": "int", "val": 3}]}
       ],
       "heap": [],
       "stdout": ""
@@ -329,10 +329,10 @@
       "mnemonic": "isub",
       "stack": [{"type": "int", "val": 3}, {"type": "int", "val": 3}, {"type": "int", "val": 1}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
+        {"fn_id": 1, "pc": 11, "locals": [{"type": "int", "val": 3}]}
       ],
       "heap": [],
       "stdout": ""
@@ -344,10 +344,10 @@
       "mnemonic": "invokestatic fn_1",
       "stack": [{"type": "int", "val": 3}, {"type": "int", "val": 2}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
+        {"fn_id": 1, "pc": 12, "locals": [{"type": "int", "val": 3}]}
       ],
       "heap": [],
       "stdout": ""
@@ -359,11 +359,11 @@
       "mnemonic": "vload V[0]",
       "stack": [],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]},
+        {"fn_id": 1, "pc": 0, "locals": [{"type": "int", "val": 2}]}
       ],
       "heap": [],
       "stdout": ""
@@ -375,11 +375,11 @@
       "mnemonic": "ifeq 15 (target: 0011)",
       "stack": [{"type": "int", "val": 2}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]},
+        {"fn_id": 1, "pc": 2, "locals": [{"type": "int", "val": 2}]}
       ],
       "heap": [],
       "stdout": ""
@@ -391,11 +391,11 @@
       "mnemonic": "vload V[0]",
       "stack": [],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]},
+        {"fn_id": 1, "pc": 5, "locals": [{"type": "int", "val": 2}]}
       ],
       "heap": [],
       "stdout": ""
@@ -407,11 +407,11 @@
       "mnemonic": "vload V[0]",
       "stack": [{"type": "int", "val": 2}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]},
+        {"fn_id": 1, "pc": 7, "locals": [{"type": "int", "val": 2}]}
       ],
       "heap": [],
       "stdout": ""
@@ -423,11 +423,11 @@
       "mnemonic": "bipush 1",
       "stack": [{"type": "int", "val": 2}, {"type": "int", "val": 2}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]},
+        {"fn_id": 1, "pc": 9, "locals": [{"type": "int", "val": 2}]}
       ],
       "heap": [],
       "stdout": ""
@@ -439,11 +439,11 @@
       "mnemonic": "isub",
       "stack": [{"type": "int", "val": 2}, {"type": "int", "val": 2}, {"type": "int", "val": 1}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]},
+        {"fn_id": 1, "pc": 11, "locals": [{"type": "int", "val": 2}]}
       ],
       "heap": [],
       "stdout": ""
@@ -455,11 +455,11 @@
       "mnemonic": "invokestatic fn_1",
       "stack": [{"type": "int", "val": 2}, {"type": "int", "val": 1}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]},
+        {"fn_id": 1, "pc": 12, "locals": [{"type": "int", "val": 2}]}
       ],
       "heap": [],
       "stdout": ""
@@ -471,12 +471,12 @@
       "mnemonic": "vload V[0]",
       "stack": [],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 2}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 2}]},
+        {"fn_id": 1, "pc": 0, "locals": [{"type": "int", "val": 1}]}
       ],
       "heap": [],
       "stdout": ""
@@ -488,12 +488,12 @@
       "mnemonic": "ifeq 15 (target: 0011)",
       "stack": [{"type": "int", "val": 1}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 2}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 2}]},
+        {"fn_id": 1, "pc": 2, "locals": [{"type": "int", "val": 1}]}
       ],
       "heap": [],
       "stdout": ""
@@ -505,12 +505,12 @@
       "mnemonic": "vload V[0]",
       "stack": [],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 2}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 2}]},
+        {"fn_id": 1, "pc": 5, "locals": [{"type": "int", "val": 1}]}
       ],
       "heap": [],
       "stdout": ""
@@ -522,12 +522,12 @@
       "mnemonic": "vload V[0]",
       "stack": [{"type": "int", "val": 1}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 2}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 2}]},
+        {"fn_id": 1, "pc": 7, "locals": [{"type": "int", "val": 1}]}
       ],
       "heap": [],
       "stdout": ""
@@ -539,12 +539,12 @@
       "mnemonic": "bipush 1",
       "stack": [{"type": "int", "val": 1}, {"type": "int", "val": 1}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 2}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 2}]},
+        {"fn_id": 1, "pc": 9, "locals": [{"type": "int", "val": 1}]}
       ],
       "heap": [],
       "stdout": ""
@@ -556,12 +556,12 @@
       "mnemonic": "isub",
       "stack": [{"type": "int", "val": 1}, {"type": "int", "val": 1}, {"type": "int", "val": 1}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 2}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 2}]},
+        {"fn_id": 1, "pc": 11, "locals": [{"type": "int", "val": 1}]}
       ],
       "heap": [],
       "stdout": ""
@@ -573,12 +573,12 @@
       "mnemonic": "invokestatic fn_1",
       "stack": [{"type": "int", "val": 1}, {"type": "int", "val": 0}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 2}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 2}]},
+        {"fn_id": 1, "pc": 12, "locals": [{"type": "int", "val": 1}]}
       ],
       "heap": [],
       "stdout": ""
@@ -590,13 +590,13 @@
       "mnemonic": "vload V[0]",
       "stack": [],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 2}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 1}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 1}]},
+        {"fn_id": 1, "pc": 0, "locals": [{"type": "int", "val": 0}]}
       ],
       "heap": [],
       "stdout": ""
@@ -608,13 +608,13 @@
       "mnemonic": "ifeq 15 (target: 0011)",
       "stack": [{"type": "int", "val": 0}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 2}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 1}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 1}]},
+        {"fn_id": 1, "pc": 2, "locals": [{"type": "int", "val": 0}]}
       ],
       "heap": [],
       "stdout": ""
@@ -626,13 +626,13 @@
       "mnemonic": "bipush 1",
       "stack": [],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 2}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 1}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 1}]},
+        {"fn_id": 1, "pc": 17, "locals": [{"type": "int", "val": 0}]}
       ],
       "heap": [],
       "stdout": ""
@@ -644,13 +644,13 @@
       "mnemonic": "return",
       "stack": [{"type": "int", "val": 1}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 2}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 1}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 1}]},
+        {"fn_id": 1, "pc": 19, "locals": [{"type": "int", "val": 0}]}
       ],
       "heap": [],
       "stdout": ""
@@ -662,12 +662,12 @@
       "mnemonic": "imul",
       "stack": [{"type": "int", "val": 1}, {"type": "int", "val": 1}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 2}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 2}]},
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 1}]}
       ],
       "heap": [],
       "stdout": ""
@@ -679,12 +679,12 @@
       "mnemonic": "return",
       "stack": [{"type": "int", "val": 1}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 2}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 2}]},
+        {"fn_id": 1, "pc": 16, "locals": [{"type": "int", "val": 1}]}
       ],
       "heap": [],
       "stdout": ""
@@ -696,11 +696,11 @@
       "mnemonic": "imul",
       "stack": [{"type": "int", "val": 2}, {"type": "int", "val": 1}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]},
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 2}]}
       ],
       "heap": [],
       "stdout": ""
@@ -712,11 +712,11 @@
       "mnemonic": "return",
       "stack": [{"type": "int", "val": 2}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]},
+        {"fn_id": 1, "pc": 16, "locals": [{"type": "int", "val": 2}]}
       ],
       "heap": [],
       "stdout": ""
@@ -728,10 +728,10 @@
       "mnemonic": "imul",
       "stack": [{"type": "int", "val": 3}, {"type": "int", "val": 2}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 3}]}
       ],
       "heap": [],
       "stdout": ""
@@ -743,10 +743,10 @@
       "mnemonic": "return",
       "stack": [{"type": "int", "val": 6}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
+        {"fn_id": 0, "pc": 5, "locals": []},
         {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]}
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]},
+        {"fn_id": 1, "pc": 16, "locals": [{"type": "int", "val": 3}]}
       ],
       "heap": [],
       "stdout": ""
@@ -758,9 +758,9 @@
       "mnemonic": "imul",
       "stack": [{"type": "int", "val": 4}, {"type": "int", "val": 6}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]}
+        {"fn_id": 0, "pc": 5, "locals": []},
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 4}]}
       ],
       "heap": [],
       "stdout": ""
@@ -772,9 +772,9 @@
       "mnemonic": "return",
       "stack": [{"type": "int", "val": 24}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]}
+        {"fn_id": 0, "pc": 5, "locals": []},
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]},
+        {"fn_id": 1, "pc": 16, "locals": [{"type": "int", "val": 4}]}
       ],
       "heap": [],
       "stdout": ""
@@ -786,8 +786,8 @@
       "mnemonic": "imul",
       "stack": [{"type": "int", "val": 5}, {"type": "int", "val": 24}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]}
+        {"fn_id": 0, "pc": 5, "locals": []},
+        {"fn_id": 1, "pc": 15, "locals": [{"type": "int", "val": 5}]}
       ],
       "heap": [],
       "stdout": ""
@@ -799,8 +799,8 @@
       "mnemonic": "return",
       "stack": [{"type": "int", "val": 120}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]},
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]}
+        {"fn_id": 0, "pc": 5, "locals": []},
+        {"fn_id": 1, "pc": 16, "locals": [{"type": "int", "val": 5}]}
       ],
       "heap": [],
       "stdout": ""
@@ -812,7 +812,7 @@
       "mnemonic": "return",
       "stack": [{"type": "int", "val": 120}],
       "call_stack": [
-        {"fn_id": 0, "pc": 5, "locals": [{"type": "int", "val": 0}]}
+        {"fn_id": 0, "pc": 5, "locals": []}
       ],
       "heap": [],
       "stdout": ""

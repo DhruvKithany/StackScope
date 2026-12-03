@@ -25,7 +25,7 @@
       "mnemonic": "bipush 3",
       "stack": [],
       "call_stack": [
-        {"fn_id": 0, "pc": 0, "locals": [{"type": "int", "val": 0}]}
+        {"fn_id": 0, "pc": 0, "locals": []}
       ],
       "heap": [],
       "stdout": ""
@@ -37,7 +37,7 @@
       "mnemonic": "bipush 5",
       "stack": [{"type": "int", "val": 3}],
       "call_stack": [
-        {"fn_id": 0, "pc": 2, "locals": [{"type": "int", "val": 0}]}
+        {"fn_id": 0, "pc": 2, "locals": []}
       ],
       "heap": [],
       "stdout": ""
@@ -49,7 +49,7 @@
       "mnemonic": "if_icmplt 6 (target: 000a)",
       "stack": [{"type": "int", "val": 3}, {"type": "int", "val": 5}],
       "call_stack": [
-        {"fn_id": 0, "pc": 4, "locals": [{"type": "int", "val": 0}]}
+        {"fn_id": 0, "pc": 4, "locals": []}
       ],
       "heap": [],
       "stdout": ""
@@ -61,7 +61,7 @@
       "mnemonic": "bipush 1",
       "stack": [],
       "call_stack": [
-        {"fn_id": 0, "pc": 10, "locals": [{"type": "int", "val": 0}]}
+        {"fn_id": 0, "pc": 10, "locals": []}
       ],
       "heap": [],
       "stdout": ""
@@ -73,7 +73,7 @@
       "mnemonic": "return",
       "stack": [{"type": "int", "val": 1}],
       "call_stack": [
-        {"fn_id": 0, "pc": 12, "locals": [{"type": "int", "val": 0}]}
+        {"fn_id": 0, "pc": 12, "locals": []}
       ],
       "heap": [],
       "stdout": ""

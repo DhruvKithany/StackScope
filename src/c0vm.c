@@ -84,10 +84,10 @@ static frame *make_frame(uint16_t fn_id, const function_info *f, c0_value *args)
     fr->P     = f->code;
     fr->pc    = 0;
 
-    uint16_t nv = f->num_vars > 0 ? f->num_vars : 1;
-    fr->num_vars = nv;
-    fr->V = (c0_value *)xcalloc(nv, sizeof(c0_value));
-    for (uint16_t i = 0; i < nv; i++)
+    uint16_t alloc_nv = f->num_vars > 0 ? f->num_vars : 1;
+    fr->num_vars = f->num_vars;
+    fr->V = (c0_value *)xcalloc(alloc_nv, sizeof(c0_value));
+    for (uint16_t i = 0; i < f->num_vars; i++)
         fr->V[i] = c0_int(0);
 
     for (uint16_t i = 0; i < f->num_args; i++)
@@ -733,8 +733,8 @@ do_trace:
             if (call_depth >= MAX_CALL_DEPTH)
                 c0_abort("call stack overflow (max depth %d)", MAX_CALL_DEPTH);
 
-            call_stack[call_depth++] = fr;
             fr = make_frame(fidx, callee, args);
+            call_stack[call_depth++] = fr;
             free(args);
             DISPATCH();
         }
@@ -778,7 +778,7 @@ do_trace:
                 return retval.payload.i;
             }
 
-            fr = call_stack[call_depth];
+            fr = call_stack[call_depth - 1];
             stack_push(fr, retval);
             DISPATCH();
         }

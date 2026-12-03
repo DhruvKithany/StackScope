@@ -73,11 +73,11 @@
       "fn_id": 0,
       "pc": 4,
       "mnemonic": "vstore V[0]",
-      "stack": [{"type": "ptr", "addr": "00000227E0FAA040"}],
+      "stack": [{"type": "ptr", "addr": "000002292C5921B0"}],
       "call_stack": [
         {"fn_id": 0, "pc": 4, "locals": [{"type": "int", "val": 0}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [0, 0, 0]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [0, 0, 0]}],
       "stdout": ""
     },
     {
@@ -87,9 +87,9 @@
       "mnemonic": "vload V[0]",
       "stack": [],
       "call_stack": [
-        {"fn_id": 0, "pc": 6, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 6, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [0, 0, 0]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [0, 0, 0]}],
       "stdout": ""
     },
     {
@@ -97,11 +97,11 @@
       "fn_id": 0,
       "pc": 8,
       "mnemonic": "bipush 0",
-      "stack": [{"type": "ptr", "addr": "00000227E0FAA040"}],
+      "stack": [{"type": "ptr", "addr": "000002292C5921B0"}],
       "call_stack": [
-        {"fn_id": 0, "pc": 8, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 8, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [0, 0, 0]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [0, 0, 0]}],
       "stdout": ""
     },
     {
@@ -109,11 +109,11 @@
       "fn_id": 0,
       "pc": 10,
       "mnemonic": "aadds",
-      "stack": [{"type": "ptr", "addr": "00000227E0FAA040"}, {"type": "int", "val": 0}],
+      "stack": [{"type": "ptr", "addr": "000002292C5921B0"}, {"type": "int", "val": 0}],
       "call_stack": [
-        {"fn_id": 0, "pc": 10, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 10, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [0, 0, 0]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [0, 0, 0]}],
       "stdout": ""
     },
     {
@@ -121,11 +121,11 @@
       "fn_id": 0,
       "pc": 11,
       "mnemonic": "bipush 10",
-      "stack": [{"type": "ptr", "addr": "00000227E0FAA260"}],
+      "stack": [{"type": "ptr", "addr": "000002292C592030"}],
       "call_stack": [
-        {"fn_id": 0, "pc": 11, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 11, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [0, 0, 0]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [0, 0, 0]}],
       "stdout": ""
     },
     {
@@ -133,11 +133,11 @@
       "fn_id": 0,
       "pc": 13,
       "mnemonic": "imstore",
-      "stack": [{"type": "ptr", "addr": "00000227E0FAA260"}, {"type": "int", "val": 10}],
+      "stack": [{"type": "ptr", "addr": "000002292C592030"}, {"type": "int", "val": 10}],
       "call_stack": [
-        {"fn_id": 0, "pc": 13, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 13, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [0, 0, 0]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [0, 0, 0]}],
       "stdout": ""
     },
     {
@@ -147,9 +147,9 @@
       "mnemonic": "vload V[0]",
       "stack": [],
       "call_stack": [
-        {"fn_id": 0, "pc": 14, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 14, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [10, 0, 0]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [10, 0, 0]}],
       "stdout": ""
     },
     {
@@ -157,11 +157,11 @@
       "fn_id": 0,
       "pc": 16,
       "mnemonic": "bipush 1",
-      "stack": [{"type": "ptr", "addr": "00000227E0FAA040"}],
+      "stack": [{"type": "ptr", "addr": "000002292C5921B0"}],
       "call_stack": [
-        {"fn_id": 0, "pc": 16, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 16, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [10, 0, 0]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [10, 0, 0]}],
       "stdout": ""
     },
     {
@@ -169,11 +169,11 @@
       "fn_id": 0,
       "pc": 18,
       "mnemonic": "aadds",
-      "stack": [{"type": "ptr", "addr": "00000227E0FAA040"}, {"type": "int", "val": 1}],
+      "stack": [{"type": "ptr", "addr": "000002292C5921B0"}, {"type": "int", "val": 1}],
       "call_stack": [
-        {"fn_id": 0, "pc": 18, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 18, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [10, 0, 0]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [10, 0, 0]}],
       "stdout": ""
     },
     {
@@ -181,11 +181,11 @@
       "fn_id": 0,
       "pc": 19,
       "mnemonic": "bipush 20",
-      "stack": [{"type": "ptr", "addr": "00000227E0FAA264"}],
+      "stack": [{"type": "ptr", "addr": "000002292C592034"}],
       "call_stack": [
-        {"fn_id": 0, "pc": 19, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 19, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [10, 0, 0]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [10, 0, 0]}],
       "stdout": ""
     },
     {
@@ -193,11 +193,11 @@
       "fn_id": 0,
       "pc": 21,
       "mnemonic": "imstore",
-      "stack": [{"type": "ptr", "addr": "00000227E0FAA264"}, {"type": "int", "val": 20}],
+      "stack": [{"type": "ptr", "addr": "000002292C592034"}, {"type": "int", "val": 20}],
       "call_stack": [
-        {"fn_id": 0, "pc": 21, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 21, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [10, 0, 0]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [10, 0, 0]}],
       "stdout": ""
     },
     {
@@ -207,9 +207,9 @@
       "mnemonic": "vload V[0]",
       "stack": [],
       "call_stack": [
-        {"fn_id": 0, "pc": 22, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 22, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [10, 20, 0]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [10, 20, 0]}],
       "stdout": ""
     },
     {
@@ -217,11 +217,11 @@
       "fn_id": 0,
       "pc": 24,
       "mnemonic": "bipush 2",
-      "stack": [{"type": "ptr", "addr": "00000227E0FAA040"}],
+      "stack": [{"type": "ptr", "addr": "000002292C5921B0"}],
       "call_stack": [
-        {"fn_id": 0, "pc": 24, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 24, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [10, 20, 0]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [10, 20, 0]}],
       "stdout": ""
     },
     {
@@ -229,11 +229,11 @@
       "fn_id": 0,
       "pc": 26,
       "mnemonic": "aadds",
-      "stack": [{"type": "ptr", "addr": "00000227E0FAA040"}, {"type": "int", "val": 2}],
+      "stack": [{"type": "ptr", "addr": "000002292C5921B0"}, {"type": "int", "val": 2}],
       "call_stack": [
-        {"fn_id": 0, "pc": 26, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 26, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [10, 20, 0]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [10, 20, 0]}],
       "stdout": ""
     },
     {
@@ -241,11 +241,11 @@
       "fn_id": 0,
       "pc": 27,
       "mnemonic": "bipush 30",
-      "stack": [{"type": "ptr", "addr": "00000227E0FAA268"}],
+      "stack": [{"type": "ptr", "addr": "000002292C592038"}],
       "call_stack": [
-        {"fn_id": 0, "pc": 27, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 27, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [10, 20, 0]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [10, 20, 0]}],
       "stdout": ""
     },
     {
@@ -253,11 +253,11 @@
       "fn_id": 0,
       "pc": 29,
       "mnemonic": "imstore",
-      "stack": [{"type": "ptr", "addr": "00000227E0FAA268"}, {"type": "int", "val": 30}],
+      "stack": [{"type": "ptr", "addr": "000002292C592038"}, {"type": "int", "val": 30}],
       "call_stack": [
-        {"fn_id": 0, "pc": 29, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 29, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [10, 20, 0]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [10, 20, 0]}],
       "stdout": ""
     },
     {
@@ -267,9 +267,9 @@
       "mnemonic": "vload V[0]",
       "stack": [],
       "call_stack": [
-        {"fn_id": 0, "pc": 30, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 30, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
       "stdout": ""
     },
     {
@@ -277,11 +277,11 @@
       "fn_id": 0,
       "pc": 32,
       "mnemonic": "bipush 0",
-      "stack": [{"type": "ptr", "addr": "00000227E0FAA040"}],
+      "stack": [{"type": "ptr", "addr": "000002292C5921B0"}],
       "call_stack": [
-        {"fn_id": 0, "pc": 32, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 32, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
       "stdout": ""
     },
     {
@@ -289,11 +289,11 @@
       "fn_id": 0,
       "pc": 34,
       "mnemonic": "aadds",
-      "stack": [{"type": "ptr", "addr": "00000227E0FAA040"}, {"type": "int", "val": 0}],
+      "stack": [{"type": "ptr", "addr": "000002292C5921B0"}, {"type": "int", "val": 0}],
       "call_stack": [
-        {"fn_id": 0, "pc": 34, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 34, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
       "stdout": ""
     },
     {
@@ -301,11 +301,11 @@
       "fn_id": 0,
       "pc": 35,
       "mnemonic": "imload",
-      "stack": [{"type": "ptr", "addr": "00000227E0FAA260"}],
+      "stack": [{"type": "ptr", "addr": "000002292C592030"}],
       "call_stack": [
-        {"fn_id": 0, "pc": 35, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 35, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
       "stdout": ""
     },
     {
@@ -315,9 +315,9 @@
       "mnemonic": "vload V[0]",
       "stack": [{"type": "int", "val": 10}],
       "call_stack": [
-        {"fn_id": 0, "pc": 36, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 36, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
       "stdout": ""
     },
     {
@@ -325,11 +325,11 @@
       "fn_id": 0,
       "pc": 38,
       "mnemonic": "bipush 1",
-      "stack": [{"type": "int", "val": 10}, {"type": "ptr", "addr": "00000227E0FAA040"}],
+      "stack": [{"type": "int", "val": 10}, {"type": "ptr", "addr": "000002292C5921B0"}],
       "call_stack": [
-        {"fn_id": 0, "pc": 38, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 38, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
       "stdout": ""
     },
     {
@@ -337,11 +337,11 @@
       "fn_id": 0,
       "pc": 40,
       "mnemonic": "aadds",
-      "stack": [{"type": "int", "val": 10}, {"type": "ptr", "addr": "00000227E0FAA040"}, {"type": "int", "val": 1}],
+      "stack": [{"type": "int", "val": 10}, {"type": "ptr", "addr": "000002292C5921B0"}, {"type": "int", "val": 1}],
       "call_stack": [
-        {"fn_id": 0, "pc": 40, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 40, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
       "stdout": ""
     },
     {
@@ -349,11 +349,11 @@
       "fn_id": 0,
       "pc": 41,
       "mnemonic": "imload",
-      "stack": [{"type": "int", "val": 10}, {"type": "ptr", "addr": "00000227E0FAA264"}],
+      "stack": [{"type": "int", "val": 10}, {"type": "ptr", "addr": "000002292C592034"}],
       "call_stack": [
-        {"fn_id": 0, "pc": 41, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 41, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
       "stdout": ""
     },
     {
@@ -363,9 +363,9 @@
       "mnemonic": "iadd",
       "stack": [{"type": "int", "val": 10}, {"type": "int", "val": 20}],
       "call_stack": [
-        {"fn_id": 0, "pc": 42, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 42, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
       "stdout": ""
     },
     {
@@ -375,9 +375,9 @@
       "mnemonic": "vload V[0]",
       "stack": [{"type": "int", "val": 30}],
       "call_stack": [
-        {"fn_id": 0, "pc": 43, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 43, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
       "stdout": ""
     },
     {
@@ -385,11 +385,11 @@
       "fn_id": 0,
       "pc": 45,
       "mnemonic": "bipush 2",
-      "stack": [{"type": "int", "val": 30}, {"type": "ptr", "addr": "00000227E0FAA040"}],
+      "stack": [{"type": "int", "val": 30}, {"type": "ptr", "addr": "000002292C5921B0"}],
       "call_stack": [
-        {"fn_id": 0, "pc": 45, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 45, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
       "stdout": ""
     },
     {
@@ -397,11 +397,11 @@
       "fn_id": 0,
       "pc": 47,
       "mnemonic": "aadds",
-      "stack": [{"type": "int", "val": 30}, {"type": "ptr", "addr": "00000227E0FAA040"}, {"type": "int", "val": 2}],
+      "stack": [{"type": "int", "val": 30}, {"type": "ptr", "addr": "000002292C5921B0"}, {"type": "int", "val": 2}],
       "call_stack": [
-        {"fn_id": 0, "pc": 47, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 47, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
       "stdout": ""
     },
     {
@@ -409,11 +409,11 @@
       "fn_id": 0,
       "pc": 48,
       "mnemonic": "imload",
-      "stack": [{"type": "int", "val": 30}, {"type": "ptr", "addr": "00000227E0FAA268"}],
+      "stack": [{"type": "int", "val": 30}, {"type": "ptr", "addr": "000002292C592038"}],
       "call_stack": [
-        {"fn_id": 0, "pc": 48, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 48, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
       "stdout": ""
     },
     {
@@ -423,9 +423,9 @@
       "mnemonic": "iadd",
       "stack": [{"type": "int", "val": 30}, {"type": "int", "val": 30}],
       "call_stack": [
-        {"fn_id": 0, "pc": 49, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 49, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
       "stdout": ""
     },
     {
@@ -435,9 +435,9 @@
       "mnemonic": "return",
       "stack": [{"type": "int", "val": 60}],
       "call_stack": [
-        {"fn_id": 0, "pc": 50, "locals": [{"type": "ptr", "addr": "00000227E0FAA040"}]}
+        {"fn_id": 0, "pc": 50, "locals": [{"type": "ptr", "addr": "000002292C5921B0"}]}
       ],
-      "heap": [{"kind": "array", "addr": "00000227E0FAA040", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
+      "heap": [{"kind": "array", "addr": "000002292C5921B0", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}],
       "stdout": ""
     }
   ],
