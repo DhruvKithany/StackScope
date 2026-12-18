@@ -1038,21 +1038,103 @@
         min-height: 100vh;
         overflow-y: auto;
       }
+      header {
+        flex-wrap: wrap;
+      }
       main {
         grid-template-columns: 1fr;
         height: auto;
+        padding: 10px 12px;
       }
       .panel {
-        max-height: 360px;
+        max-height: 320px;
       }
       .center-split {
         height: auto;
+        gap: 10px;
       }
       .operand-panel, .call-panel {
-        height: 260px;
+        height: auto;
+        min-height: 160px;
+        max-height: 260px;
         flex: none;
       }
       .splitter-h {
+        display: none;
+      }
+      footer {
+        position: sticky;
+        bottom: 0;
+        z-index: 50;
+      }
+    }
+
+    /* Mobile layout */
+    @media (max-width: 760px) {
+      header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        padding: 10px 12px;
+      }
+      .brand {
+        justify-content: space-between;
+      }
+      .header-actions {
+        width: 100%;
+        gap: 6px;
+      }
+      .header-actions label[for="demoSelect"] {
+        display: none;
+      }
+      #demoSelect {
+        flex: 1 1 100%;
+        width: 100%;
+        min-width: 0;
+      }
+      .instruction-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+        padding: 8px 12px;
+      }
+      footer {
+        padding: 8px 12px max(10px, env(safe-area-inset-bottom));
+        gap: 6px;
+      }
+      .timeline-row {
+        gap: 8px;
+      }
+      .step-counter {
+        font-size: var(--text-sm);
+        min-width: 96px;
+      }
+      .transport-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+      }
+      .control-cluster {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 4px;
+        width: 100%;
+      }
+      .control-cluster .btn-icon {
+        justify-content: center;
+        padding: 7px 4px;
+        font-size: var(--text-xs);
+        gap: 4px;
+        min-width: 0;
+      }
+      .control-cluster .btn-icon svg {
+        width: 12px;
+        height: 12px;
+      }
+      .transport-meta {
+        justify-content: space-between;
+      }
+      .keyboard-legend {
         display: none;
       }
     }
