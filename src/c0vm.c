@@ -45,24 +45,44 @@ static void *xcalloc(size_t n, size_t sz) {
 typedef enum { HEAP_STRUCT, HEAP_ARRAY } heap_kind;
 
 typedef struct heap_block {
+    uint32_t  id;       /* deterministic monotonic allocation ID (1, 2, ...) */
     heap_kind kind;
-    void     *ptr;
+    void     *ptr;      /* c0_array* for HEAP_ARRAY, base ptr for HEAP_STRUCT */
+    void     *data;     /* element store ptr for HEAP_ARRAY */
     int32_t   size;     /* struct byte size or array element count */
     int32_t   elt_size; /* element size for array */
     struct heap_block *next;
 } heap_block;
 
 static heap_block *global_heap = NULL;
+static heap_block *global_heap_tail = NULL;
+static uint32_t    next_heap_id = 1;
 
-static void track_heap_alloc(heap_kind kind, void *ptr, int32_t size, int32_t elt_size) {
+typedef struct ext_ptr_entry {
+    const void *ptr;
+    uint32_t    id;
+    struct ext_ptr_entry *next;
+} ext_ptr_entry;
+
+static ext_ptr_entry *ext_ptrs = NULL;
+static uint32_t       next_ext_id = 1;
+
+static void track_heap_alloc(heap_kind kind, void *ptr, void *data, int32_t size, int32_t elt_size) {
     heap_block *b = (heap_block *)malloc(sizeof(heap_block));
     if (!b) return;
+    b->id       = next_heap_id++;
     b->kind     = kind;
     b->ptr      = ptr;
+    b->data     = data;
     b->size     = size;
     b->elt_size = elt_size;
-    b->next     = global_heap;
-    global_heap = b;
+    b->next     = NULL;
+    if (global_heap_tail) {
+        global_heap_tail->next = b;
+        global_heap_tail = b;
+    } else {
+        global_heap = global_heap_tail = b;
+    }
 }
 
 static void clear_heap_tracker(void) {
@@ -73,6 +93,80 @@ static void clear_heap_tracker(void) {
         b = next;
     }
     global_heap = NULL;
+    global_heap_tail = NULL;
+    next_heap_id = 1;
+
+    ext_ptr_entry *e = ext_ptrs;
+    while (e) {
+        ext_ptr_entry *next = e->next;
+        free(e);
+        e = next;
+    }
+    ext_ptrs = NULL;
+    next_ext_id = 1;
+}
+
+static void format_symbolic_ptr(char *buf, size_t sz, const void *p, const bc0_file *bcf) {
+    if (p == NULL) {
+        snprintf(buf, sz, "NULL");
+        return;
+    }
+    const heap_block *b = global_heap;
+    while (b) {
+        if (p == b->ptr) {
+            snprintf(buf, sz, "heap#%u", (unsigned)b->id);
+            return;
+        }
+        if (b->kind == HEAP_ARRAY && b->data != NULL && b->elt_size > 0 && b->size > 0) {
+            const char *base = (const char *)b->data;
+            const char *cp   = (const char *)p;
+            size_t span = (size_t)b->size * (size_t)b->elt_size;
+            if (cp >= base && cp < base + span) {
+                size_t off = (size_t)(cp - base);
+                if (off % (size_t)b->elt_size == 0) {
+                    snprintf(buf, sz, "heap#%u[%lu]", (unsigned)b->id,
+                             (unsigned long)(off / (size_t)b->elt_size));
+                } else {
+                    snprintf(buf, sz, "heap#%u+%lu", (unsigned)b->id, (unsigned long)off);
+                }
+                return;
+            }
+        } else if (b->kind == HEAP_STRUCT && b->size > 0) {
+            const char *base = (const char *)b->ptr;
+            const char *cp   = (const char *)p;
+            if (cp > base && cp < base + (size_t)b->size) {
+                snprintf(buf, sz, "heap#%u+%lu", (unsigned)b->id, (unsigned long)(cp - base));
+                return;
+            }
+        }
+        b = b->next;
+    }
+    if (bcf && bcf->string_pool && bcf->string_count > 0) {
+        const char *sp = bcf->string_pool;
+        const char *cp = (const char *)p;
+        if (cp >= sp && cp < sp + (size_t)bcf->string_count) {
+            snprintf(buf, sz, "str#%lu", (unsigned long)(cp - sp));
+            return;
+        }
+    }
+    const ext_ptr_entry *e = ext_ptrs;
+    while (e) {
+        if (e->ptr == p) {
+            snprintf(buf, sz, "ext#%u", (unsigned)e->id);
+            return;
+        }
+        e = e->next;
+    }
+    ext_ptr_entry *ne = (ext_ptr_entry *)malloc(sizeof(ext_ptr_entry));
+    if (ne) {
+        ne->ptr  = p;
+        ne->id   = next_ext_id++;
+        ne->next = ext_ptrs;
+        ext_ptrs = ne;
+        snprintf(buf, sz, "ext#%u", (unsigned)ne->id);
+    } else {
+        snprintf(buf, sz, "ext#?");
+    }
 }
 
 /* -----------------------------------------------------------------------
@@ -155,7 +249,7 @@ static c0_array *alloc_array(int32_t count, int32_t elt_size) {
     a->count    = count;
     a->elt_size = elt_size;
     a->data     = xcalloc(count > 0 ? (size_t)count : 1, (size_t)elt_size);
-    track_heap_alloc(HEAP_ARRAY, a, count, elt_size);
+    track_heap_alloc(HEAP_ARRAY, a, a->data, count, elt_size);
     return a;
 }
 
@@ -348,7 +442,9 @@ do_trace:
                 if (fr->S[s].kind == C0_INTEGER) {
                     fprintf(tf, "{\"type\": \"int\", \"val\": %d}", (int)fr->S[s].payload.i);
                 } else {
-                    fprintf(tf, "{\"type\": \"ptr\", \"addr\": \"%p\"}", fr->S[s].payload.p);
+                    char pbuf[48];
+                    format_symbolic_ptr(pbuf, sizeof(pbuf), fr->S[s].payload.p, bcf);
+                    fprintf(tf, "{\"type\": \"ptr\", \"addr\": \"%s\"}", pbuf);
                 }
             }
             fprintf(tf, "],\n");
@@ -364,7 +460,9 @@ do_trace:
                     if (f->V[v].kind == C0_INTEGER) {
                         fprintf(tf, "{\"type\": \"int\", \"val\": %d}", (int)f->V[v].payload.i);
                     } else {
-                        fprintf(tf, "{\"type\": \"ptr\", \"addr\": \"%p\"}", f->V[v].payload.p);
+                        char pbuf[48];
+                        format_symbolic_ptr(pbuf, sizeof(pbuf), f->V[v].payload.p, bcf);
+                        fprintf(tf, "{\"type\": \"ptr\", \"addr\": \"%s\"}", pbuf);
                     }
                 }
                 fprintf(tf, "]}%s\n", (d + 1 < call_depth ? "," : ""));
@@ -380,8 +478,8 @@ do_trace:
                 first_hb = false;
                 if (hb->kind == HEAP_ARRAY) {
                     c0_array *arr = (c0_array *)hb->ptr;
-                    fprintf(tf, "{\"kind\": \"array\", \"addr\": \"%p\", \"count\": %d, \"elt_size\": %d, \"elements\": [",
-                            (void *)arr, (int)arr->count, (int)arr->elt_size);
+                    fprintf(tf, "{\"id\": %u, \"kind\": \"array\", \"addr\": \"heap#%u\", \"count\": %d, \"elt_size\": %d, \"elements\": [",
+                            (unsigned)hb->id, (unsigned)hb->id, (int)arr->count, (int)arr->elt_size);
                     for (int32_t e = 0; e < arr->count && e < 16; e++) {
                         if (e > 0) fprintf(tf, ", ");
                         if (arr->elt_size == 4) {
@@ -396,8 +494,8 @@ do_trace:
                     }
                     fprintf(tf, "]}");
                 } else {
-                    fprintf(tf, "{\"kind\": \"struct\", \"addr\": \"%p\", \"size\": %d}",
-                            hb->ptr, (int)hb->size);
+                    fprintf(tf, "{\"id\": %u, \"kind\": \"struct\", \"addr\": \"heap#%u\", \"size\": %d}",
+                            (unsigned)hb->id, (unsigned)hb->id, (int)hb->size);
                 }
                 hb = hb->next;
             }
@@ -656,7 +754,7 @@ do_trace:
         OP_CASE(NEW) {
             uint8_t s = fetch_u8(fr);
             void *p   = xcalloc(1, s);
-            track_heap_alloc(HEAP_STRUCT, p, (int32_t)s, 1);
+            track_heap_alloc(HEAP_STRUCT, p, NULL, (int32_t)s, 1);
             stack_push(fr, c0_ptr(p));
             DISPATCH();
         }

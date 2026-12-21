@@ -100,6 +100,26 @@ def test_builtin_demos_and_snapshot_independence():
         assert len(trace["steps"]) == exp["steps"], f"{name} step count mismatch"
         assert trace["steps"][-1]["stdout"] == exp["stdout"], f"{name} stdout mismatch"
 
+        # Symbolic heap IDs only (no raw OS/ASLR hex pointer strings)
+        import re
+        raw_ptr_re = re.compile(r"^(0x)?[0-9a-fA-F]{8,}$")
+        for s in trace["steps"]:
+            for h in s["heap"]:
+                assert not raw_ptr_re.match(h["addr"]), f"{name}: raw pointer in heap: {h['addr']}"
+                assert h["addr"].startswith("heap#"), f"{name}: non-symbolic heap addr: {h['addr']}"
+            for v in s["stack"]:
+                if v["type"] == "ptr":
+                    assert not raw_ptr_re.match(v["addr"]), f"{name}: raw pointer on stack: {v['addr']}"
+            for fr in s["call_stack"]:
+                for v in fr["locals"]:
+                    if v["type"] == "ptr":
+                        assert not raw_ptr_re.match(v["addr"]), f"{name}: raw pointer in locals: {v['addr']}"
+
+        if name == "array_heap":
+            assert trace["steps"][-1]["heap"] == [
+                {"id": 1, "kind": "array", "addr": "heap#1", "count": 3, "elt_size": 4, "elements": [10, 20, 30]}
+            ]
+
         # Snapshot independence: mutating a copy of step N does not affect step 0..N-1
         originals = [copy.deepcopy(s) for s in trace["steps"]]
         if len(trace["steps"]) > 2:

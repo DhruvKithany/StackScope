@@ -35973,7 +35973,7 @@
       "fn_id": 0,
       "pc": 12,
       "mnemonic": "invokenative native_1",
-      "stack": [{"type": "ptr", "addr": "00000209C839AE00"}],
+      "stack": [{"type": "ptr", "addr": "str#0"}],
       "call_stack": [
         {"fn_id": 0, "pc": 12, "locals": [{"type": "int", "val": 0}]}
       ],
