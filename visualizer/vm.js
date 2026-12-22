@@ -392,7 +392,7 @@
   }
 
   // -------------------------------------------------------------------------
-  // C0VM Runtime (45-opcode live bytecode interpreter + deterministic tracer)
+  // C0VM Runtime (55-opcode live bytecode interpreter + deterministic tracer)
   // -------------------------------------------------------------------------
   function makeInt(i) { return { k: 0, i: i | 0, p: null }; }
   function makePtr(p) { return { k: 1, i: 0, p }; }
@@ -467,6 +467,29 @@
     const fnMeta = trace
       ? fns.map((fn) => disassembleFunction(fn, fnNames && fnNames[fn.id] ? fnNames[fn.id] : null))
       : null;
+
+    const nativeTableMeta = trace
+      ? natives.map((n, idx) => ({
+          id: idx,
+          name: NATIVE_NAMES_BY_FTI[n.functionTableIndex] || `native_fti_${n.functionTableIndex}`,
+          num_args: n.numArgs,
+          fti: n.functionTableIndex,
+        }))
+      : null;
+
+    const stringTableMeta = {};
+    if (trace && strPool.length > 0) {
+      let off = 0;
+      while (off < strPool.length) {
+        const s = readCString(strPool, off);
+        stringTableMeta[String(off)] = s;
+        let end = off;
+        while (end < strPool.length && strPool[end] !== 0) end++;
+        off = end + 1;
+      }
+    }
+
+    const intTableMeta = trace ? Array.from(intPool) : null;
 
     const heapBlocks = [];
     let nextHeapId = 1;
@@ -1147,6 +1170,9 @@
                 trap_error: null,
                 runtime: 'js-c0vm',
                 instructions_executed: instructionsExecuted,
+                native_table: nativeTableMeta,
+                string_table: stringTableMeta,
+                int_table: intTableMeta,
               };
             }
             fr = callStack[callStack.length - 1];
@@ -1173,11 +1199,14 @@
     return {
       functions: fnMeta,
       steps,
-      return_value: returnValue,
+      return_value: (truncated || trapError) ? null : returnValue,
       truncated,
       trap_error: trapError,
       runtime: 'js-c0vm',
       instructions_executed: instructionsExecuted,
+      native_table: nativeTableMeta,
+      string_table: stringTableMeta,
+      int_table: intTableMeta,
     };
   }
 
