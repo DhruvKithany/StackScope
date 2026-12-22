@@ -24,7 +24,11 @@ window.STACKSCOPE_PROGRAMS = {
         "hint": "0..12 (int32 max 12!)"
       }
     ],
-    "source": "// Recursive factorial — edit & click Compile & Run\nint factorial(int n) {\n  if (n == 0) {\n    return 1;\n  }\n  return n * factorial(n - 1);\n}\n\nint main() {\n  return factorial(5);\n}\n"
+    "source": "// Recursive factorial (edit via Edit C0)\nint factorial(int n) {\n  if (n == 0) {\n    return 1;\n  }\n  return n * factorial(n - 1);\n}\n\nint main() {\n  return factorial(5);\n}\n",
+    "sourceMaps": [
+      { "0": 10, "2": 10, "5": 10 },
+      { "0": 3, "2": 3, "5": 6, "7": 6, "9": 6, "11": 6, "12": 6, "15": 6, "16": 6, "17": 4, "19": 4 }
+    ]
   },
   "array_heap": {
     "label": "array_heap (dynamic memory alloc)",
@@ -65,7 +69,16 @@ window.STACKSCOPE_PROGRAMS = {
         "max": 127
       }
     ],
-    "source": "// Bounds-checked dynamic array on the heap\nint main() {\n  int[] arr = alloc_array(int, 3);\n  arr[0] = 10;\n  arr[1] = 20;\n  arr[2] = 30;\n  return arr[0] + arr[1] + arr[2];\n}\n"
+    "source": "// Bounds-checked dynamic array on the heap\nint main() {\n  int[] arr = alloc_array(int, 3);\n  arr[0] = 10;\n  arr[1] = 20;\n  arr[2] = 30;\n  return arr[0] + arr[1] + arr[2];\n}\n",
+    "sourceMaps": [
+      {
+        "0": 3, "2": 3, "4": 3,
+        "6": 4, "8": 4, "10": 4, "11": 4, "13": 4,
+        "14": 5, "16": 5, "18": 5, "19": 5, "21": 5,
+        "22": 6, "24": 6, "26": 6, "27": 6, "29": 6,
+        "30": 7, "32": 7, "34": 7, "35": 7, "36": 7, "38": 7, "40": 7, "41": 7, "42": 7, "43": 7, "45": 7, "47": 7, "48": 7, "49": 7, "50": 7
+      }
+    ]
   },
   "collatz": {
     "label": "collatz (arithmetic & branching)",
@@ -91,7 +104,20 @@ window.STACKSCOPE_PROGRAMS = {
         "hint": "1..200"
       }
     ],
-    "source": "#use <conio>\n\nint collatz_steps(int n) {\n  int steps = 0;\n  while (n != 1) {\n    if (n % 2 == 0) {\n      n = n / 2;\n    } else {\n      n = 3 * n + 1;\n    }\n    steps = steps + 1;\n  }\n  return steps;\n}\n\nint main() {\n  printint(collatz_steps(27));\n  println(\"\");\n  return 0;\n}\n"
+    "source": "#use <conio>\n\nint collatz_steps(int n) {\n  int steps = 0;\n  while (n != 1) {\n    if (n % 2 == 0) {\n      n = n / 2;\n    } else {\n      n = 3 * n + 1;\n    }\n    steps = steps + 1;\n  }\n  return steps;\n}\n\nint main() {\n  printint(collatz_steps(27));\n  println(\"\");\n  return 0;\n}\n",
+    "sourceMaps": [
+      { "0": 17, "2": 17, "5": 17, "8": 17, "9": 18, "12": 18, "15": 18, "16": 19, "18": 19 },
+      {
+        "0": 4, "2": 4,
+        "4": 5, "6": 5, "8": 5, "9": 5, "12": 5, "14": 5, "17": 5, "19": 5,
+        "22": 6, "24": 6, "26": 6, "27": 6, "29": 6, "30": 6, "33": 6, "35": 6, "38": 6, "40": 6,
+        "43": 7, "45": 7, "47": 7, "48": 7, "50": 7,
+        "53": 9, "55": 9, "57": 9, "58": 9, "60": 9, "61": 9,
+        "63": 11, "65": 11, "67": 11, "68": 11,
+        "70": 5,
+        "73": 13, "75": 13
+      }
+    ]
   },
   "loop": {
     "label": "loop (counter accumulation)",
@@ -116,7 +142,18 @@ window.STACKSCOPE_PROGRAMS = {
         "hint": "0..127"
       }
     ],
-    "source": "// Iterative sum 1..N\nint main() {\n  int s = 0;\n  int i = 1;\n  while (i <= 10) {\n    s = s + i;\n    i = i + 1;\n  }\n  return s;\n}\n"
+    "source": "// Iterative sum 1..N\nint main() {\n  int s = 0;\n  int i = 1;\n  while (i <= 10) {\n    s = s + i;\n    i = i + 1;\n  }\n  return s;\n}\n",
+    "sourceMaps": [
+      {
+        "0": 3, "2": 3,
+        "4": 4, "6": 4,
+        "8": 5, "10": 5, "12": 5,
+        "15": 6, "17": 6, "19": 6, "20": 6,
+        "22": 7, "24": 7, "26": 7, "27": 7,
+        "29": 5,
+        "32": 9, "34": 9
+      }
+    ]
   },
   "ifelse": {
     "label": "ifelse (branching)",
@@ -148,7 +185,10 @@ window.STACKSCOPE_PROGRAMS = {
         "max": 127
       }
     ],
-    "source": "// Conditional branch (returns 1 if a < b else 0)\nint main() {\n  int a = 3;\n  int b = 5;\n  if (a < b) {\n    return 1;\n  } else {\n    return 0;\n  }\n}\n"
+    "source": "// Conditional branch (returns 1 if a < b else 0)\nint main() {\n  int a = 3;\n  int b = 5;\n  if (a < b) {\n    return 1;\n  } else {\n    return 0;\n  }\n}\n",
+    "sourceMaps": [
+      { "0": 3, "2": 4, "4": 5, "7": 8, "9": 8, "10": 6, "12": 6 }
+    ]
   }
 };
 window.STACKSCOPE_SNIPPETS = {

@@ -5,7 +5,7 @@
 [![Live Demo](https://img.shields.io/badge/Live%20Visualizer-GitHub%20Pages-1d4ed8)](https://dhruvkithany.github.io/StackScope/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-A stack-based bytecode virtual machine, disassembler, Python `.c0 → .bc0` compiler, and interactive time-travel execution debugger implementing the C0 bytecode specification. The native runtime is compiled as portable **C11** (`-std=c11`, switch dispatch default, optional `-DUSE_COMPUTED_GOTO` direct-threaded dispatch). The web app runs a **separate live JavaScript bytecode compiler and interpreter** (`visualizer/vm.js`) — **not** WebAssembly and **not** native C pointers.
+A stack-based bytecode virtual machine, disassembler, Python `.c0 → .bc0` compiler, and interactive trace debugger implementing the C0 bytecode specification. The native runtime is compiled as portable **C11** (`-std=c11`, switch dispatch default, optional `-DUSE_COMPUTED_GOTO` direct-threaded dispatch). The web app runs a **separate live JavaScript bytecode compiler and interpreter** (`visualizer/vm.js`) — **not** WebAssembly and **not** native C pointers.
 
 ---
 
@@ -15,7 +15,7 @@ A stack-based bytecode virtual machine, disassembler, Python `.c0 → .bc0` comp
 |---|---|---|
 | **Native Throughput (`-O2` switch, Run A)** | **525.3 MIPS** | 15,000,011 instructions in **28.55 ms** (median of 15 runs, i7-12700H, MinGW GCC `-O2`) |
 | **Optimization Speedup (`-O0 → -O2`, Run B)** | **3.58× speedup** (`+258%` throughput) | **103.74 ms** (`144.6 MIPS`, `-O0`) → **28.96 ms** (`518.0 MIPS`, `-O2`), **72.1% runtime reduction** |
-| **Dispatch Comparison (`-O2`, Run C)** | **556.8 MIPS** (switch) vs **423.7 MIPS** (computed-goto) | `tests/benchmark_dispatch.py`, 1M ALU loop: **26.94 ms** vs **35.40 ms** (switch **+31.4% higher throughput**) |
+| **Dispatch Comparison (`-O2`, Run C)** | **26.94 ms** (556.8 MIPS, switch) vs **35.40 ms** (423.7 MIPS, computed-goto) | `tests/benchmark_dispatch.py`, 1M ALU loop, median of 15 runs (switch **+31.4% higher throughput**) |
 | **In-Browser JS VM** | Measured live per device (~30–60 MIPS typical) | Runs `visualizer/vm.js` fast loop in the visitor's browser tab (separate from native C11) |
 | **Executable Footprint** | **96.3 KB** (`-O2` switch) / **99.8 KB** (`-O2` goto) | 98,595 B / 102,214 B standalone Windows binary, zero dynamic deps outside libc (`-O0`: 105,964 B) |
 | **Instruction Set Coverage** | **55 defined opcodes** (53 active + 2 no-op tag stubs) | Defined in `include/c0vm.h`, handled in `src/c0vm.c` (`CHECKTAG`, `HASTAG` skip 2 operand bytes) |
@@ -85,7 +85,7 @@ A stack-based bytecode virtual machine, disassembler, Python `.c0 → .bc0` comp
 | [`tests/generate_tests.py`](tests/generate_tests.py) | Bytecode Suite | Python 3 | 470 | 16,495 | Binary test generator for core `.bc0` unit tests |
 | [`visualizer/index.html`](visualizer/index.html) | Debugger UI | HTML/CSS/JS | — | — | Light instrument UI, frame-depth timeline hero, breakpoints, watch, import schema, live benchmark |
 | [`visualizer/vm.js`](visualizer/vm.js) | Browser C0VM & Compiler | JS | — | — | Zero-dependency `.bc0` parser, 55-opcode disassembler, C0-subset compiler, live JS VM |
-| [`visualizer/programs.js`](visualizer/programs.js) | Built-in Programs | JS | 158 | 5,357 | Base64 `.bc0` binaries, editable input specs, C0 source templates & snippets |
+| [`visualizer/programs.js`](visualizer/programs.js) | Built-in Programs | JS | — | — | Base64 `.bc0` binaries, editable input specs, `pc → line` source maps, C0 source templates & snippets |
 
 ---
 
@@ -205,11 +205,11 @@ All **55** opcodes defined in `include/c0vm.h` and handled in `src/c0vm.c` (`53`
 
 The standalone web app ([`visualizer/index.html`](visualizer/index.html), hosted at https://dhruvkithany.github.io/StackScope/) executes C0 bytecode **live in JavaScript** via [`visualizer/vm.js`](visualizer/vm.js) — **not** WebAssembly and **not** native C11 pointers.
 
-- **Light instrument layout**: `#f3f4f7` drafting-paper canvas, hairline-ruled white panels (`#ffffff`), cobalt execution accent (`#1d4ed8`), amber system accent (`#d8a24a` / `#9a5b08`) for numbered sections `01`–`06`, serif title, sans sentence-case UI labels, tabular mono code/data. Zero external CDN dependencies.
-- **Frame-depth timeline hero**: Full-width canvas waveform with cycle ruler, stepped cobalt call-frame-depth histogram, call/return/alloc/io/breakpoint tick lane, drag scrubbing, and hover tooltip.
-- **Physical stack plates & nested call brackets**: Beveled operand-stack plates with directional push/pop motion, nested vertical depth brackets (`d0`, `d1`, ...), and opcode class colors (`load`, `arith`, `branch`, `call`, `heap`, `return`, `stack`).
-- **Live compilation & debugging**: Editable inputs with explicit `Recompile` and visible clamp warnings, in-browser C0 source editor (`Edit C0`) with `Compile & Load` / `Cancel`, clickable disassembly breakpoints, `Over` / `Into` / `Out`, safe watch evaluator, resolved native/string labels (`printint`, `println`, `str#0 ("...")`), shareable URL state (including custom C0 `#src=` links and `?mode=trace`), and trace JSON import modal with sample download, visible schema, inline validation errors, and raw-pointer normalization.
-- **Honest benchmarks**: Live in-browser JS MIPS benchmark (measured on the visitor's browser) separated clearly from the offline native C11 i7-12700H reference runs above.
+- **Flat light instrument layout**: `#f2f4f7` canvas, hairline-ruled white panels (`#ffffff`), cobalt execution accent (`#1d4ed8`), bold mono wordmark, strictly two type voices (sans UI labels, mono code/data) and two font sizes (`12px` / `15px`), collapsed two-row header + transport chrome. Zero external CDN dependencies, zero decorative numerals or hatched/dashed trays.
+- **Frame-depth timeline & dynamic legends**: Compact full-width canvas histogram with cycle ruler, event tick lane, drag scrubbing, hover tooltip, and dynamic legends showing only event kinds and opcode classes present in the active trace/function.
+- **Source-synced PC, physical stack plates & nested call brackets**: Read-only numbered C0 `Source` pane synced directly to the active `(fn_id, pc)` beside `Disassembly`, nested call brackets filling vertical height, bottom-aligned operand stack plates sized to stack depth, collapsible 32px empty `Heap`/`Stdout` strips, untruncated `Watch` values, and live trace metrics.
+- **Live compilation & debugging**: Editable inputs with `Recompile` (patches int8 operand bytes or recompiles C0 source for larger values) and visible clamp warnings, line-numbered `Edit C0` editor with compile-error gutter highlight and explicit subset native signatures (`Compile & Load` / `Cancel`), clickable disassembly/source breakpoints, `Over` / `Into` / `Out`, `Replay` at the final cycle, `state before instruction` labels, resolved native/string labels (`printint`, `println`, `str#0 ("...")`), shareable URL state (including custom C0 `#src=` links and `?mode=trace`), and trace JSON import with sample download, schema, validation errors, and raw-pointer normalization.
+- **Median-first honest benchmarks**: Live in-browser JS benchmark (reports median ms, median MIPS, min–max range on the visitor's browser) separated clearly from the offline native C11 i7-12700H reference runs above.
 
 ---
 

@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>StackScope — Live C0 Bytecode VM &amp; Time-Travel Debugger</title>
-  <meta name="description" content="In-browser C0 bytecode compiler, live JavaScript VM, and time-travel debugger with breakpoints, watch expressions, symbolic heap IDs, trace import schema, and live JS MIPS benchmark.">
+  <title>StackScope — C0 Subset Bytecode Compiler &amp; Trace Debugger</title>
+  <meta name="description" content="In-browser C0 subset bytecode compiler, live JavaScript VM, and trace debugger with source-synced PC highlighting, breakpoints, watch expressions, symbolic heap IDs, trace import schema, and live JS MIPS benchmark.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='1' fill='%23ffffff' stroke='%231d4ed8' stroke-width='1.5'/><path d='M3.5 4h9v2h-9zm0 3h9v2h-9zm0 3h6v2h-6z' fill='%231d4ed8'/></svg>">
   <style>
     :root {
@@ -17,7 +17,7 @@
       --border-hairline: #d7dde6;
       --border-strong: #b8c2d1;
 
-      /* Text hierarchy (WCAG AA+ on white & #f7f8fa) */
+      /* Text hierarchy */
       --text-primary: #121720;
       --text-secondary: #394252;
       --text-muted: #586477;
@@ -28,11 +28,6 @@
       --accent-soft: #eef3fd;
       --accent-mid: #dbe6fb;
       --accent-ink: #ffffff;
-
-      /* Portfolio system coherence accent: Amber (section numerals & rule only) */
-      --sys-amber: #925407;
-      --sys-amber-line: #d8a24a;
-      --sys-amber-soft: #fdf6e7;
 
       /* Opcode semantic class colors */
       --op-load: #1e40af;
@@ -54,27 +49,25 @@
       --ok-ink: #166534;
       --ok-bg: #eaf8ef;
       --ok-line: #86c99e;
+      --warn-ink: #854d0e;
+      --warn-bg: #fef9c3;
+      --warn-line: #eab308;
       --err-ink: #991b1b;
       --err-bg: #fceeee;
       --err-line: #e39e9e;
       --bp-color: #dc2626;
       --chg-add-bg: #e7f6ec;
-      --chg-rem-bg: #fbeaea;
 
-      /* Typography: serif title, sans sentence-case UI, mono data/code */
-      --font-serif: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, 'Times New Roman', serif;
+      /* Strictly two type voices (sans UI labels, mono code/data/wordmark) */
       --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
       --font-mono: 'JetBrains Mono', 'IBM Plex Mono', 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
 
-      --text-2xs: 0.6875rem; /* 11px */
-      --text-xs: 0.75rem;      /* 12px */
-      --text-sm: 0.8125rem;    /* 13px */
-      --text-base: 0.875rem;   /* 14px */
-      --text-md: 1rem;         /* 16px */
-      --text-lg: 1.25rem;      /* 20px */
+      /* Strictly two type sizes */
+      --fs-ui: 12px;
+      --fs-display: 15px;
 
       --radius: 2px;
-      --anim-dur: 170ms;
+      --anim-dur: 150ms;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -84,8 +77,8 @@
       background: var(--bg-canvas);
       color: var(--text-primary);
       font-family: var(--font-sans);
-      font-size: var(--text-base);
-      line-height: 1.4;
+      font-size: var(--fs-ui);
+      line-height: 1.35;
       display: flex;
       flex-direction: column;
       height: 100vh;
@@ -100,7 +93,7 @@
 
     button, select, input, textarea {
       font-family: var(--font-sans);
-      font-size: var(--text-xs);
+      font-size: var(--fs-ui);
       color: var(--text-primary);
     }
 
@@ -108,12 +101,13 @@
       background: var(--surface-panel);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius);
-      padding: 4px 9px;
+      padding: 2px 7px;
+      height: 24px;
       transition: background 0.1s ease, border-color 0.1s ease;
     }
 
     button, select { cursor: pointer; font-weight: 500; }
-    select { font-family: var(--font-mono); font-size: var(--text-xs); }
+    select { font-family: var(--font-mono); }
     button:hover:not(:disabled), select:hover { background: var(--surface-hover); border-color: #8c99ad; }
     button:disabled { opacity: 0.42; cursor: not-allowed; }
 
@@ -128,39 +122,64 @@
       border-color: var(--accent-hover);
     }
 
-    /* Slim Cross-Demo Portfolio Utility Bar */
-    .portfolio-bar {
-      background: var(--surface-raised);
+    /* ROW 1: Unified Compact Header + Portfolio Navigation (~36px) */
+    header.top-row {
+      background: var(--surface-panel);
       border-bottom: 1px solid var(--border-hairline);
-      padding: 0 14px;
-      height: 28px;
+      padding: 0 10px;
+      min-height: 36px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      color: var(--text-muted);
+      gap: 10px;
       flex-shrink: 0;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
       overflow-x: auto;
       scrollbar-width: none;
     }
-    .portfolio-bar::-webkit-scrollbar { display: none; }
+    .top-left::-webkit-scrollbar { display: none; }
 
-    .pbar-group {
-      display: flex;
-      align-items: center;
-      gap: 9px;
+    .brand-title {
+      font-family: var(--font-mono);
+      font-size: var(--fs-display);
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
       white-space: nowrap;
       flex-shrink: 0;
     }
-    .pbar-mark {
-      width: 6px;
-      height: 6px;
-      background: var(--sys-amber-line);
+
+    .mode-tag {
+      font-family: var(--font-mono);
+      font-size: var(--fs-ui);
+      font-weight: 600;
+      color: var(--accent);
+      border-left: 2px solid var(--accent);
+      padding-left: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .mode-tag.custom { color: var(--op-call); border-left-color: var(--op-call); }
+    .mode-tag.trace { color: var(--warn-ink); border-left-color: var(--warn-line); }
+
+    .nav-sep { color: var(--border-strong); user-select: none; flex-shrink: 0; }
+
+    .top-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
       flex-shrink: 0;
     }
     .pbar-link {
+      font-family: var(--font-sans);
+      font-size: var(--fs-ui);
       color: var(--text-muted);
       text-decoration: none;
       padding: 2px 0;
@@ -172,99 +191,51 @@
       font-weight: 600;
       border-bottom-color: var(--accent);
     }
-    .pbar-sep { color: var(--border-strong); user-select: none; }
 
-    /* Instrument Header */
-    header {
-      background: var(--surface-panel);
-      border-bottom: 1px solid var(--border-hairline);
-      padding: 6px 14px;
+    .top-right {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
+      gap: 5px;
       flex-shrink: 0;
     }
-
-    .brand {
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
-      min-width: 0;
-      flex-wrap: wrap;
-    }
-    .brand-title {
-      font-family: var(--font-serif);
-      font-size: 1.45rem;
-      font-weight: 600;
-      color: var(--text-primary);
-      letter-spacing: -0.02em;
-      line-height: 1;
-    }
-    .mode-tag {
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      font-weight: 600;
-      color: var(--accent);
-      border-left: 2px solid var(--accent);
-      padding-left: 7px;
-      white-space: nowrap;
-    }
-    .mode-tag.custom { color: var(--op-call); border-left-color: var(--op-call); }
-    .mode-tag.trace { color: var(--sys-amber); border-left-color: var(--sys-amber-line); }
-
-    .brand-sub {
-      font-size: var(--text-xs);
-      color: var(--text-muted);
-      white-space: nowrap;
-    }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-    }
-    .field-label {
-      font-size: var(--text-xs);
-      color: var(--text-muted);
-      font-weight: 500;
-    }
+    #demoSelect { max-width: 295px; }
 
     .status-chip {
       font-family: var(--font-mono);
-      font-size: var(--text-2xs);
+      font-size: var(--fs-ui);
       font-weight: 600;
       color: var(--text-secondary);
       background: var(--surface-well);
       border: 1px solid var(--border-hairline);
-      padding: 3px 8px;
+      padding: 2px 7px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
-      max-width: 280px;
+      max-width: 220px;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .status-chip.halted { color: var(--ok-ink); background: var(--ok-bg); border-color: var(--ok-line); }
-    .status-chip.bp-hit { color: var(--op-branch); background: var(--op-branch-bg); border-color: var(--sys-amber-line); }
+    .status-chip.bp-hit { color: var(--warn-ink); background: var(--warn-bg); border-color: var(--warn-line); }
     .status-chip.trap { color: var(--err-ink); background: var(--err-bg); border-color: var(--err-line); }
 
-    /* HERO: Full-Width Drafting-Paper Frame-Depth Timeline Scrubber */
+    /* ROW 2: Compact Frame-Depth Scrubber + Slim Transport Strip (~74px total) */
     .timeline-hero {
       background: var(--surface-panel);
       border-bottom: 1px solid var(--border-strong);
-      padding: 8px 14px 7px;
+      padding: 5px 10px 4px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 4px;
       flex-shrink: 0;
     }
 
     .waveform-wrap {
       position: relative;
       width: 100%;
-      height: 58px;
+      height: 44px;
       background: var(--surface-well);
       border: 1px solid var(--border-strong);
       cursor: ew-resize;
@@ -278,42 +249,39 @@
     }
     .waveform-caption {
       position: absolute;
-      left: 7px;
-      top: 13px;
+      left: 6px;
+      top: 10px;
       font-family: var(--font-mono);
-      font-size: 10px;
+      font-size: var(--fs-ui);
+      line-height: 1.1;
       color: var(--text-muted);
       pointer-events: none;
-      background: rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.9);
       padding: 0 4px;
       font-variant-numeric: tabular-nums;
     }
     .waveform-legend {
       position: absolute;
-      right: 7px;
-      top: 13px;
+      right: 6px;
+      top: 10px;
       display: flex;
       align-items: center;
       gap: 8px;
       font-family: var(--font-mono);
-      font-size: 10px;
-      color: var(--text-muted);
+      font-size: var(--fs-ui);
+      line-height: 1.1;
+      color: var(--text-secondary);
       pointer-events: none;
-      background: rgba(255, 255, 255, 0.88);
-      padding: 0 5px;
+      background: rgba(255, 255, 255, 0.92);
+      padding: 0 4px;
     }
-    .wf-dot {
-      display: inline-block;
-      width: 6px;
-      height: 6px;
-      margin-right: 3px;
-      vertical-align: middle;
-    }
+    .wf-leg-item { display: inline-flex; align-items: center; gap: 3px; }
+    .wf-dot { display: inline-block; width: 7px; height: 7px; }
 
     .timeline-playhead {
       position: absolute;
-      top: -2px;
-      bottom: -2px;
+      top: -1px;
+      bottom: -1px;
       width: 2px;
       background: var(--accent);
       transform: translateX(-1px);
@@ -323,10 +291,10 @@
     .timeline-playhead::before {
       content: '';
       position: absolute;
-      top: -3px;
+      top: -2px;
       left: 50%;
-      width: 10px;
-      height: 6px;
+      width: 8px;
+      height: 5px;
       background: var(--accent);
       transform: translateX(-50%);
     }
@@ -339,7 +307,7 @@
       border-left: 3px solid var(--accent);
       padding: 3px 8px;
       font-family: var(--font-mono);
-      font-size: var(--text-2xs);
+      font-size: var(--fs-ui);
       white-space: nowrap;
       pointer-events: none;
       display: none;
@@ -350,32 +318,31 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
     .control-cluster {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       flex-wrap: wrap;
     }
     .control-divider {
       width: 1px;
-      height: 18px;
+      height: 16px;
       background: var(--border-hairline);
-      margin: 0 4px;
+      margin: 0 3px;
     }
     .btn-icon {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 3px 8px;
-      font-size: var(--text-xs);
-      height: 27px;
+      gap: 3px;
+      padding: 0 7px;
+      height: 24px;
     }
     .btn-icon svg {
-      width: 11px;
-      height: 11px;
+      width: 10px;
+      height: 10px;
       fill: currentColor;
       flex-shrink: 0;
     }
@@ -383,70 +350,68 @@
     .hero-right {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
     .input-bar {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       background: var(--surface-raised);
       border: 1px solid var(--border-hairline);
-      padding: 2px 6px;
-      flex-wrap: wrap;
+      padding: 0 5px;
+      height: 24px;
     }
     .input-bar-label {
-      font-size: var(--text-2xs);
       color: var(--text-muted);
-      font-weight: 600;
+      font-weight: 500;
     }
     .prog-arg-field {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
+      gap: 2px;
       font-family: var(--font-mono);
-      font-size: var(--text-2xs);
       color: var(--text-secondary);
     }
     .prog-arg-field input {
-      width: 50px;
-      padding: 1px 4px;
+      width: 48px;
+      padding: 0 4px;
       font-family: var(--font-mono);
-      font-size: var(--text-2xs);
       text-align: right;
-      height: 21px;
+      height: 20px;
       font-variant-numeric: tabular-nums;
     }
     .btn-apply-arg {
-      padding: 1px 8px;
-      font-size: var(--text-2xs);
+      padding: 0 7px;
       font-weight: 600;
-      height: 21px;
+      height: 20px;
       color: var(--accent);
       border-color: var(--accent);
       background: var(--accent-soft);
     }
     .btn-apply-arg:hover { background: var(--accent-mid); }
 
+    .rate-wrap { display: inline-flex; align-items: center; gap: 4px; }
+    .field-label { color: var(--text-muted); font-weight: 500; }
+
     .step-counter {
       font-family: var(--font-mono);
-      font-size: var(--text-sm);
       font-weight: 700;
       color: var(--text-primary);
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
-      min-width: 118px;
+      min-width: 112px;
       text-align: right;
     }
 
     .outcome-banner {
       display: none;
-      padding: 3px 10px;
+      padding: 3px 8px;
       font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      border-left: 3px solid var(--sys-amber-line);
-      background: var(--sys-amber-soft);
-      color: var(--sys-amber);
+      font-size: var(--fs-ui);
+      border-left: 3px solid var(--warn-line);
+      background: var(--warn-bg);
+      color: var(--warn-ink);
     }
     .outcome-banner.is-trap {
       border-left-color: var(--bp-color);
@@ -454,31 +419,32 @@
       color: var(--err-ink);
     }
 
-    /* Current Instruction Strip */
+    /* Slim Instruction Strip (pre-exec wording renamed clearly) */
     .instruction-card {
       background: var(--surface-raised);
       border-bottom: 1px solid var(--border-hairline);
-      padding: 5px 14px;
+      padding: 3px 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
+      min-height: 26px;
       flex-shrink: 0;
     }
     .instruction-left {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       min-width: 0;
-      flex-wrap: wrap;
+      overflow: hidden;
     }
     .op-tag {
       font-family: var(--font-sans);
-      font-size: var(--text-2xs);
       font-weight: 600;
-      padding: 1px 6px;
+      padding: 0 5px;
       border-left: 3px solid currentColor;
       white-space: nowrap;
+      flex-shrink: 0;
     }
     .cls-load { color: var(--op-load); background: var(--op-load-bg); }
     .cls-arith { color: var(--op-arith); background: var(--op-arith-bg); }
@@ -490,50 +456,51 @@
 
     .instruction-mnemonic {
       font-family: var(--font-mono);
-      font-size: var(--text-sm);
       font-weight: 700;
       color: var(--text-primary);
       white-space: nowrap;
+      flex-shrink: 0;
     }
     .instruction-effect {
       font-family: var(--font-mono);
-      font-size: var(--text-2xs);
       color: var(--text-secondary);
       background: var(--surface-panel);
       border: 1px solid var(--border-hairline);
-      padding: 1px 6px;
+      padding: 0 5px;
       white-space: nowrap;
+      flex-shrink: 0;
     }
     .instruction-desc {
-      font-size: var(--text-xs);
       color: var(--text-secondary);
       min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .instruction-desc code {
       font-family: var(--font-mono);
-      font-size: var(--text-2xs);
       background: var(--surface-panel);
       border: 1px solid var(--border-hairline);
-      padding: 0 4px;
+      padding: 0 3px;
       color: var(--text-primary);
     }
     .preexec-tag {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      color: var(--sys-amber);
-      border-left: 2px solid var(--sys-amber-line);
+      font-family: var(--font-sans);
+      color: var(--text-secondary);
+      border-left: 2px solid var(--accent);
       padding-left: 6px;
       white-space: nowrap;
       flex-shrink: 0;
     }
     .preexec-tag.is-trap { color: var(--err-ink); border-left-color: var(--bp-color); }
     .preexec-tag.is-exit { color: var(--ok-ink); border-left-color: var(--ok-line); }
+    .preexec-tag.is-cap { color: var(--warn-ink); border-left-color: var(--warn-line); }
 
-    /* Main 3-Column Shared-Hairline Drafting Grid (NO SaaS rounded floating cards!) */
+    /* Main 4-Column Flat Shared-Hairline Instrument Grid */
     main {
       flex: 1;
       display: grid;
-      grid-template-columns: minmax(295px, 375px) minmax(350px, 1fr) minmax(265px, 340px);
+      grid-template-columns: minmax(270px, 1.05fr) minmax(290px, 1.1fr) minmax(300px, 1.05fr) minmax(250px, 0.9fr);
       gap: 0;
       padding: 0;
       min-height: 0;
@@ -541,9 +508,15 @@
       width: 100%;
       background: var(--surface-panel);
     }
+    main.no-source {
+      grid-template-columns: minmax(320px, 1.2fr) minmax(320px, 1.1fr) minmax(260px, 0.9fr);
+    }
+    main.no-source .source-col { display: none; }
     main > * { min-height: 0; min-width: 0; }
+
+    .source-col { border-right: 1px solid var(--border-strong); }
     .disasm-col { border-right: 1px solid var(--border-strong); }
-    .right-split { border-left: 1px solid var(--border-strong); }
+    .right-split { border-left: 1px solid var(--border-strong); background: var(--surface-well); }
 
     .panel {
       background: var(--surface-panel);
@@ -556,54 +529,83 @@
     .panel-header {
       background: var(--surface-raised);
       border-bottom: 1px solid var(--border-hairline);
-      padding: 6px 10px;
+      padding: 0 9px;
+      height: 32px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
       flex-shrink: 0;
     }
-    .panel-title-wrap {
-      display: flex;
-      align-items: baseline;
-      gap: 6px;
-      min-width: 0;
-    }
-    .sec-num {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      font-weight: 700;
-      color: var(--sys-amber);
-    }
     .panel-title {
       font-family: var(--font-sans);
-      font-size: var(--text-xs);
+      font-size: var(--fs-ui);
       font-weight: 600;
       color: var(--text-primary);
       white-space: nowrap;
     }
     .panel-meta {
       font-family: var(--font-mono);
-      font-size: var(--text-2xs);
+      font-size: var(--fs-ui);
       color: var(--text-muted);
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
     }
     .panel-body {
       position: relative;
-      padding: 8px;
+      padding: 6px 8px;
       overflow-y: auto;
       overflow-x: hidden;
       flex: 1;
       min-height: 0;
       min-width: 0;
       font-family: var(--font-mono);
-      font-size: var(--text-xs);
+      font-size: var(--fs-ui);
     }
 
-    /* 01 Disassembly */
+    /* Source Pane synced to PC */
+    .source-body {
+      padding: 4px 0 18px;
+      background: var(--surface-panel);
+      overflow: auto;
+    }
+    .src-row {
+      display: flex;
+      align-items: flex-start;
+      border-left: 3px solid transparent;
+      padding: 1px 8px 1px 0;
+      line-height: 1.45;
+      min-width: max-content;
+      width: 100%;
+    }
+    .src-row.active {
+      background: var(--accent-soft);
+      border-left-color: var(--accent);
+    }
+    .src-row.has-bp .src-ln { color: var(--bp-color); font-weight: 700; }
+    .src-row.mappable { cursor: pointer; }
+    .src-row.mappable:hover { background: var(--surface-raised); }
+    .src-row.active.mappable:hover { background: var(--accent-soft); }
+    .src-ln {
+      width: 34px;
+      padding-right: 8px;
+      text-align: right;
+      color: var(--text-muted);
+      user-select: none;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .src-row.active .src-ln { color: var(--accent); font-weight: 700; }
+    .src-code {
+      white-space: pre;
+      color: var(--text-primary);
+      flex: 1;
+    }
+    .src-row.comment .src-code { color: var(--text-muted); }
+
+    /* Disassembly */
     .fn-tabs-bar {
-      padding: 4px 8px 0;
+      padding: 3px 6px 0;
       background: var(--surface-raised);
       display: flex;
       gap: 2px;
@@ -617,9 +619,9 @@
       border-bottom: none;
       border-radius: 0;
       color: var(--text-muted);
-      padding: 4px 9px;
+      padding: 0 8px;
+      height: 24px;
       font-family: var(--font-mono);
-      font-size: var(--text-xs);
       white-space: nowrap;
     }
     .fn-tab-btn:hover { color: var(--text-primary); background: var(--surface-hover); }
@@ -631,10 +633,9 @@
       font-weight: 700;
       position: relative;
       top: 1px;
-      padding-bottom: 5px;
     }
     .fn-meta-strip {
-      padding: 4px 10px;
+      padding: 3px 9px;
       background: var(--surface-panel);
       border-bottom: 1px solid var(--border-hairline);
       display: flex;
@@ -642,14 +643,13 @@
       justify-content: space-between;
       gap: 6px;
       font-family: var(--font-mono);
-      font-size: 10px;
       color: var(--text-muted);
       flex-shrink: 0;
       font-variant-numeric: tabular-nums;
     }
     .bp-clear-btn {
-      padding: 1px 6px;
-      font-size: 10px;
+      padding: 0 6px;
+      height: 20px;
       color: var(--bp-color);
       border-color: var(--err-line);
       background: var(--err-bg);
@@ -657,24 +657,22 @@
     .opcode-legend {
       display: flex;
       flex-wrap: wrap;
-      gap: 3px 8px;
-      padding: 4px 10px;
+      gap: 2px 9px;
+      padding: 3px 9px;
       background: var(--surface-raised);
       border-bottom: 1px solid var(--border-hairline);
-      font-size: 10px;
-      color: var(--text-muted);
+      color: var(--text-secondary);
       flex-shrink: 0;
     }
-    .leg-item { display: inline-flex; align-items: center; gap: 3px; }
+    .leg-item { display: inline-flex; align-items: center; gap: 4px; }
     .leg-swatch { width: 7px; height: 7px; }
 
-    .asm-list { padding: 4px 0 22px; }
+    .asm-list { padding: 3px 0 18px; }
     .asm-row {
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 3px 8px 3px 4px;
-      font-size: var(--text-xs);
+      gap: 5px;
+      padding: 2px 8px 2px 3px;
       border-left: 3px solid transparent;
       min-width: 0;
       cursor: pointer;
@@ -689,8 +687,8 @@
     .asm-row.active.has-bp { background: #eef1fb; border-left-color: var(--bp-color); }
 
     .bp-btn {
-      width: 15px;
-      height: 15px;
+      width: 14px;
+      height: 14px;
       padding: 0;
       border: none;
       background: transparent;
@@ -701,8 +699,8 @@
     }
     .bp-btn:hover { background: #fae1e1; }
     .bp-dot {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       border: 1.5px solid transparent;
     }
@@ -711,17 +709,12 @@
 
     .asm-pc {
       color: var(--text-muted);
-      width: 46px;
+      width: 48px;
       flex-shrink: 0;
-      font-size: var(--text-2xs);
       font-variant-numeric: tabular-nums;
     }
     .asm-row.active .asm-pc { color: var(--accent); }
-    .asm-op-word {
-      font-weight: 700;
-      padding: 0 4px;
-      flex-shrink: 0;
-    }
+    .asm-op-word { font-weight: 700; padding: 0 3px; flex-shrink: 0; }
     .asm-operands {
       color: var(--text-secondary);
       min-width: 0;
@@ -729,22 +722,20 @@
       text-overflow: ellipsis;
       white-space: nowrap;
       flex: 1;
-      font-size: var(--text-2xs);
     }
     .asm-target-btn {
       font-family: var(--font-mono);
-      font-size: 10px;
+      height: 20px;
       color: var(--accent);
-      background: var(--accent-soft);
+      background: transparent;
       border: 1px solid #c3d4f6;
-      padding: 0 5px;
-      line-height: 1.45;
+      padding: 0 4px;
       flex-shrink: 0;
       white-space: nowrap;
     }
-    .asm-target-btn:hover { background: var(--accent-mid); }
+    .asm-target-btn:hover { background: var(--accent-soft); }
 
-    /* Center Split: 02 Operand Stack + Splitter + 03 Call Stack */
+    /* Center Column: Call Stack (top, fills space) + Compact Bottom Operand Stack */
     .center-split {
       display: flex;
       flex-direction: column;
@@ -752,176 +743,45 @@
       min-height: 0;
       min-width: 0;
     }
-    .operand-panel { flex: 1 1 auto; min-height: 110px; }
-    .call-panel { flex: 0 0 auto; height: 360px; min-height: 110px; }
+    .call-panel {
+      flex: 1 1 auto;
+      min-height: 120px;
+      border-bottom: 1px solid var(--border-strong);
+    }
+    .operand-panel {
+      flex: 0 0 auto;
+      max-height: 46%;
+      min-height: 32px;
+      background: var(--surface-panel);
+    }
+    .operand-panel.collapsed .stack-rack { display: none; }
 
-    .splitter-h {
-      height: 8px;
-      flex-shrink: 0;
-      background: var(--surface-raised);
-      border-top: 1px solid var(--border-hairline);
-      border-bottom: 1px solid var(--border-hairline);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: row-resize;
-      user-select: none;
-      touch-action: none;
-    }
-    .splitter-h::before {
-      content: '';
-      width: 44px;
-      height: 2px;
-      background: var(--border-strong);
-    }
-    .splitter-h:hover::before,
-    .splitter-h:focus-visible::before,
-    .splitter-h.dragging::before {
-      background: var(--accent);
-      width: 72px;
-    }
-
-    /* 02 Operand Stack — Tactile Machined Plates (flat solid, NO gradients!) */
-    .stack-rack {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      overflow-y: auto;
-      overflow-x: hidden;
-      min-height: 0;
-      flex: 1;
-      padding: 12px 14px 12px;
-      background-color: var(--surface-well);
-      background-image: repeating-linear-gradient(
-        180deg,
-        transparent 0,
-        transparent 45px,
-        rgba(184, 194, 209, 0.25) 45px,
-        rgba(184, 194, 209, 0.25) 46px
-      );
-    }
-    .stack-rack > .stack-plate:first-child,
-    .stack-rack > .stack-empty-slot:first-child {
-      margin-top: auto;
-    }
-
-    .stack-plate {
-      background: #ffffff;
-      border: 1px solid #96a4b8;
-      border-radius: var(--radius);
-      padding: 8px 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-shrink: 0;
-      box-shadow: 0 3px 0 #cbd5e1;
-    }
-    .stack-plate.top-plate {
-      border-color: var(--accent);
-      border-left: 4px solid var(--accent);
-      box-shadow: 0 3px 0 #93b4f5;
-    }
-    .stack-plate-left {
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
-      min-width: 0;
-    }
-    .stack-idx {
-      font-family: var(--font-mono);
-      font-size: var(--text-2xs);
-      color: var(--text-muted);
-      width: 28px;
-      flex-shrink: 0;
-      font-variant-numeric: tabular-nums;
-    }
-    .stack-val-text {
-      font-family: var(--font-mono);
-      font-size: var(--text-lg);
-      font-weight: 700;
-      color: var(--text-primary);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-    }
-    .stack-plate-right {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-    .top-badge {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      font-weight: 700;
-      color: #ffffff;
-      background: var(--accent);
-      padding: 1px 5px;
-    }
-    .type-tag {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      font-weight: 600;
-      padding: 1px 5px;
-      border: 1px solid var(--border-hairline);
-      background: var(--surface-well);
-      color: var(--text-secondary);
-    }
-    .type-int { color: var(--op-load); background: var(--op-load-bg); border-color: #c2d6fa; }
-    .type-ptr { color: var(--op-heap); background: var(--op-heap-bg); border-color: #b7e4c4; }
-
-    .stack-empty-slot {
-      border: 1px dashed var(--border-strong);
-      background: rgba(255, 255, 255, 0.72);
-      padding: 10px 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      color: var(--text-muted);
-    }
-
-    .linked {
-      outline: 2px solid var(--sys-amber-line) !important;
-      background: var(--sys-amber-soft) !important;
-    }
-
-    .stack-base-rail {
-      height: 6px;
-      background: repeating-linear-gradient(-45deg, #d3dae5, #d3dae5 4px, #eef1f5 4px, #eef1f5 8px);
-      border-top: 1px solid var(--border-strong);
-      flex-shrink: 0;
-    }
-
-    /* 03 Call Stack — Nested Brackets */
+    /* Call Stack — Nested Brackets */
     .call-body {
-      padding: 10px 12px 18px;
+      padding: 8px 9px 14px;
       display: flex;
       flex-direction: column;
     }
     .frame-node {
       position: relative;
-      padding-left: calc(var(--depth, 0) * 12px);
-      margin-bottom: 6px;
+      padding-left: calc(var(--depth, 0) * 11px);
+      margin-bottom: 5px;
     }
     .frame-node.nested::before {
       content: '';
       position: absolute;
-      left: calc(var(--depth, 0) * 12px - 7px);
+      left: calc(var(--depth, 0) * 11px - 6px);
       top: 0;
-      bottom: -6px;
+      bottom: -5px;
       width: 2px;
       background: var(--border-strong);
     }
     .frame-node.nested::after {
       content: '';
       position: absolute;
-      left: calc(var(--depth, 0) * 12px - 7px);
-      top: 13px;
-      width: 7px;
+      left: calc(var(--depth, 0) * 11px - 6px);
+      top: 12px;
+      width: 6px;
       height: 2px;
       background: var(--border-strong);
     }
@@ -942,14 +802,13 @@
       border-left: 4px solid var(--accent);
     }
     .frame-bar {
-      padding: 5px 9px;
+      padding: 4px 8px;
       font-family: var(--font-mono);
-      font-size: var(--text-xs);
       font-weight: 600;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       border-bottom: 1px solid var(--border-hairline);
       background: var(--surface-well);
     }
@@ -958,102 +817,143 @@
       background: var(--accent-soft);
     }
     .frame-depth-tag {
-      font-size: 10px;
-      color: var(--sys-amber);
-      background: var(--sys-amber-soft);
-      border: 1px solid #ead1a1;
-      padding: 0 4px;
+      color: var(--text-secondary);
       margin-right: 5px;
       font-weight: 700;
     }
     .frame-pc {
-      font-size: 10px;
       color: var(--text-muted);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
-    .frame-contents { padding: 5px 9px 6px; }
+    .frame-contents { padding: 4px 8px 5px; }
 
     .locals-table {
       width: 100%;
       border-collapse: collapse;
       font-family: var(--font-mono);
-      font-size: var(--text-xs);
       font-variant-numeric: tabular-nums;
     }
     .locals-table th {
       text-align: left;
       font-family: var(--font-sans);
-      font-size: 10px;
       font-weight: 600;
       color: var(--text-muted);
-      padding: 1px 6px 3px 0;
+      padding: 0 6px 2px 0;
     }
-    .locals-table td { padding: 2px 6px 2px 0; color: var(--text-primary); }
+    .locals-table td { padding: 1px 6px 1px 0; color: var(--text-primary); overflow-wrap: anywhere; }
     .locals-table tr.local-changed td { background: var(--chg-add-bg); }
-    .locals-empty { font-size: var(--text-2xs); color: var(--text-muted); }
+    .locals-empty { color: var(--text-muted); }
 
-    /* Right Split: 04 Heap, 05 Watch, 06 Stdout (shared 1px hairlines) */
+    /* Operand Stack — Bottom-Aligned Compact Plates (no hatch, no dashed tray, no repeating lines) */
+    .stack-rack {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 4px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 6px 9px;
+      background: var(--surface-well);
+    }
+    .stack-plate {
+      background: #ffffff;
+      border: 1px solid #96a4b8;
+      border-radius: var(--radius);
+      padding: 4px 9px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+      box-shadow: 0 2px 0 #cbd5e1;
+    }
+    .stack-plate.top-plate {
+      border-color: var(--accent);
+      border-left: 4px solid var(--accent);
+      box-shadow: 0 2px 0 #93b4f5;
+    }
+    .stack-plate-left {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      min-width: 0;
+    }
+    .stack-idx {
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      width: 28px;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .stack-val-text {
+      font-family: var(--font-mono);
+      font-size: var(--fs-display);
+      font-weight: 700;
+      color: var(--text-primary);
+      overflow-wrap: anywhere;
+      font-variant-numeric: tabular-nums;
+    }
+    .stack-plate-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .top-badge {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: #ffffff;
+      background: var(--accent);
+      padding: 0 5px;
+    }
+    .type-tag {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      padding: 0 4px;
+      border: 1px solid var(--border-hairline);
+      background: var(--surface-well);
+      color: var(--text-secondary);
+    }
+    .type-int { color: var(--op-load); background: var(--op-load-bg); border-color: #c2d6fa; }
+    .type-ptr { color: var(--op-heap); background: var(--op-heap-bg); border-color: #b7e4c4; }
+
+    .stack-empty-strip {
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+    }
+
+    .linked {
+      outline: 2px solid var(--accent) !important;
+      background: var(--accent-soft) !important;
+    }
+
+    /* Right Split: Watch, Heap (32px strip when empty), Stdout (32px strip when empty), Metrics */
     .right-split {
       display: flex;
       flex-direction: column;
       height: 100%;
       min-height: 0;
       min-width: 0;
+      overflow-y: auto;
     }
     .right-split > .panel + .panel {
       border-top: 1px solid var(--border-strong);
     }
 
-    .heap-panel { flex: 1 1 auto; min-height: 0; }
-    .heap-panel.collapsed { flex: 0 0 auto; }
-    .heap-panel.collapsed .panel-body { padding: 6px 10px; flex: 0 0 auto; }
-
-    .heap-card {
-      background: var(--surface-raised);
-      border: 1px solid var(--border-hairline);
-      border-left: 3px solid var(--op-heap);
-      padding: 7px 9px;
-      margin-bottom: 6px;
-    }
-    .heap-card-meta {
-      font-size: var(--text-2xs);
-      font-weight: 700;
-      color: var(--op-heap);
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 5px;
-    }
-    .heap-slots { display: flex; flex-wrap: wrap; gap: 4px; }
-    .heap-slot-cell {
-      background: #ffffff;
-      border: 1px solid var(--border-hairline);
-      padding: 2px 7px;
-      font-size: var(--text-xs);
-      font-variant-numeric: tabular-nums;
-    }
-    .heap-slot-cell.slot-linked {
-      border-color: var(--sys-amber-line);
-      background: var(--sys-amber-soft);
-      font-weight: 700;
-    }
-    .heap-slot-idx { font-size: 10px; color: var(--text-muted); margin-right: 4px; }
-
-    .watch-panel { flex: 1 1 auto; min-height: 140px; max-height: 55%; display: flex; flex-direction: column; }
-    .watch-form { display: flex; gap: 4px; margin-bottom: 6px; }
-    .watch-form input {
-      flex: 1;
-      min-width: 0;
-      font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      padding: 3px 7px;
-      height: 25px;
-    }
-    .watch-chips { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 6px; }
+    .watch-panel { flex: 0 0 auto; max-height: 55%; }
+    .watch-panel .panel-body { flex: 0 1 auto; padding: 6px 8px; }
+    .watch-form { display: flex; gap: 4px; margin-bottom: 5px; }
+    .watch-form input { flex: 1; min-width: 0; font-family: var(--font-mono); }
+    .watch-chips { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 5px; }
     .watch-chip {
       font-family: var(--font-mono);
-      font-size: 10px;
-      padding: 1px 5px;
+      height: 22px;
+      padding: 0 5px;
       background: var(--surface-well);
       border: 1px solid var(--border-hairline);
       color: var(--text-secondary);
@@ -1061,31 +961,76 @@
     .watch-chip:hover { color: var(--accent); border-color: var(--accent); }
     .watch-row {
       display: flex;
-      align-items: center;
+      align-items: baseline;
       justify-content: space-between;
       gap: 6px;
-      padding: 3px 4px;
+      padding: 3px 3px;
       border-bottom: 1px solid var(--border-hairline);
       font-family: var(--font-mono);
-      font-size: var(--text-xs);
       font-variant-numeric: tabular-nums;
     }
     .watch-row:last-child { border-bottom: none; }
     .watch-row.watch-changed { background: var(--chg-add-bg); }
-    .watch-expr { color: var(--text-secondary); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
-    .watch-val { color: var(--text-primary); font-weight: 700; white-space: nowrap; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
-    .watch-val.err { color: var(--text-muted); font-weight: 400; font-style: italic; font-size: 10px; }
+    .watch-expr { color: var(--text-secondary); font-weight: 600; flex-shrink: 0; }
+    .watch-val-wrap {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      min-width: 0;
+      justify-content: flex-end;
+      text-align: right;
+    }
+    .watch-val {
+      color: var(--text-primary);
+      font-weight: 700;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .watch-val.err { color: var(--text-muted); font-weight: 400; font-style: italic; }
     .watch-del {
       border: none;
       background: transparent;
       color: var(--text-muted);
-      padding: 0 3px;
-      font-size: 12px;
+      padding: 0 2px;
+      height: 18px;
       line-height: 1;
+      flex-shrink: 0;
     }
     .watch-del:hover { color: var(--err-ink); background: transparent; }
 
-    .stdout-panel { flex: 0 0 auto; min-height: 0; }
+    .heap-panel { flex: 0 0 auto; }
+    .heap-panel.expanded { flex: 1 1 auto; min-height: 90px; }
+    .heap-panel.collapsed .panel-body { display: none; }
+
+    .heap-card {
+      background: var(--surface-raised);
+      border: 1px solid var(--border-hairline);
+      border-left: 3px solid var(--op-heap);
+      padding: 6px 8px;
+      margin-bottom: 5px;
+    }
+    .heap-card-meta {
+      font-weight: 700;
+      color: var(--op-heap);
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    .heap-slots { display: flex; flex-wrap: wrap; gap: 4px; }
+    .heap-slot-cell {
+      background: #ffffff;
+      border: 1px solid var(--border-hairline);
+      padding: 1px 6px;
+      font-variant-numeric: tabular-nums;
+    }
+    .heap-slot-cell.slot-linked {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      font-weight: 700;
+    }
+    .heap-slot-idx { color: var(--text-muted); margin-right: 4px; }
+
+    .stdout-panel { flex: 0 0 auto; }
     .stdout-panel.expanded { flex: 0 0 130px; }
     .stdout-panel.collapsed .panel-body { display: none; }
 
@@ -1093,38 +1038,55 @@
       background: var(--surface-panel);
       border: 1px solid var(--border-hairline);
       color: var(--text-secondary);
-      padding: 1px 6px;
-      font-size: 10px;
-      font-family: var(--font-mono);
+      padding: 0 6px;
+      height: 20px;
+      font-family: var(--font-sans);
     }
-    /* Light drafting stdout well (NO dark navy box!) */
+
     .terminal-window {
       background: var(--surface-well);
       color: var(--text-primary);
       border: 1px solid var(--border-hairline);
       border-left: 3px solid var(--op-arith);
       font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      padding: 7px 9px;
+      padding: 6px 8px;
       white-space: pre-wrap;
       overflow-y: auto;
       height: 100%;
     }
 
+    .metrics-panel { flex: 0 0 auto; border-bottom: 1px solid var(--border-hairline); }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+      background: var(--surface-panel);
+    }
+    .metric-cell {
+      padding: 5px 9px;
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .metric-cell:nth-child(odd) { border-right: 1px solid var(--border-hairline); }
+    .metric-k { font-family: var(--font-sans); color: var(--text-muted); }
+    .metric-v { font-family: var(--font-mono); font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
     .null-state {
       color: var(--text-muted);
-      padding: 8px 2px;
-      font-size: var(--text-xs);
+      padding: 4px 0;
       font-family: var(--font-sans);
     }
 
-    /* Subtle push/pop motion (<= 170ms, reduced-motion safe) */
+    /* Subtle push/pop motion (reduced-motion safe) */
     @keyframes plateDropIn {
-      0% { opacity: 0; transform: translateY(-8px); }
+      0% { opacity: 0; transform: translateY(-6px); }
       100% { opacity: 1; transform: translateY(0); }
     }
     @keyframes platePopReturn {
-      0% { opacity: 0; transform: translateY(7px); }
+      0% { opacity: 0; transform: translateY(6px); }
       100% { opacity: 1; transform: translateY(0); }
     }
     @keyframes flashAdd {
@@ -1132,19 +1094,19 @@
       100% { background: transparent; }
     }
     @keyframes flashRem {
-      0% { box-shadow: 0 3px 0 #e39e9e, 0 0 0 1px #dc2626; }
-      100% { box-shadow: 0 3px 0 #93b4f5; }
+      0% { box-shadow: 0 2px 0 #e39e9e, 0 0 0 1px #dc2626; }
+      100% { box-shadow: 0 2px 0 #93b4f5; }
     }
     .anim-push-fwd { animation: plateDropIn var(--anim-dur) ease-out; }
     .anim-push-bwd { animation: platePopReturn var(--anim-dur) ease-out; }
-    .anim-flash-add { animation: flashAdd 200ms ease-out; }
-    .anim-flash-rem { animation: flashRem 200ms ease-out; }
+    .anim-flash-add { animation: flashAdd 180ms ease-out; }
+    .anim-flash-rem { animation: flashRem 180ms ease-out; }
 
     @media (prefers-reduced-motion: reduce) {
       .anim-push-fwd, .anim-push-bwd, .anim-flash-add, .anim-flash-rem { animation: none !important; }
     }
 
-    /* Flat Architectural Modals */
+    /* Flat Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -1153,7 +1115,7 @@
       align-items: center;
       justify-content: center;
       z-index: 1000;
-      padding: 18px;
+      padding: 16px;
     }
     .modal-box {
       background: var(--surface-panel);
@@ -1168,7 +1130,7 @@
     }
     .modal-bar {
       background: var(--surface-raised);
-      padding: 10px 14px;
+      padding: 8px 12px;
       border-bottom: 1px solid var(--border-hairline);
       display: flex;
       align-items: center;
@@ -1176,16 +1138,16 @@
       gap: 10px;
     }
     .modal-title {
-      font-family: var(--font-serif);
-      font-size: 1.2rem;
-      font-weight: 600;
+      font-family: var(--font-mono);
+      font-size: var(--fs-display);
+      font-weight: 700;
       color: var(--text-primary);
     }
     .modal-tab-row {
       display: flex;
       background: var(--surface-well);
       border-bottom: 1px solid var(--border-hairline);
-      padding: 0 8px;
+      padding: 0 6px;
       gap: 2px;
       overflow-x: auto;
     }
@@ -1195,8 +1157,8 @@
       border-bottom: 2px solid transparent;
       border-radius: 0;
       color: var(--text-muted);
-      padding: 8px 12px;
-      font-size: var(--text-xs);
+      padding: 6px 10px;
+      height: auto;
       white-space: nowrap;
     }
     .spec-tab-btn.active {
@@ -1205,33 +1167,39 @@
       font-weight: 700;
     }
     .modal-body {
-      padding: 16px;
+      padding: 14px;
       overflow-y: auto;
-      font-size: var(--text-sm);
+      font-size: var(--fs-ui);
       color: var(--text-secondary);
-      line-height: 1.55;
+      line-height: 1.5;
     }
-    .modal-body h3 { color: var(--text-primary); font-size: var(--text-base); margin-bottom: 6px; margin-top: 4px; }
-    .modal-body p { margin-bottom: 10px; }
+    .modal-body h3 {
+      color: var(--text-primary);
+      font-size: var(--fs-ui);
+      font-weight: 700;
+      margin-bottom: 6px;
+      margin-top: 6px;
+    }
+    .modal-body p { margin-bottom: 9px; }
     .modal-body pre {
       background: var(--surface-well);
       border: 1px solid var(--border-hairline);
-      padding: 10px 12px;
+      padding: 8px 10px;
       font-family: var(--font-mono);
-      font-size: var(--text-xs);
+      font-size: var(--fs-ui);
       color: var(--text-primary);
       overflow-x: auto;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .spec-grid-table {
       width: 100%;
       border-collapse: collapse;
-      margin-bottom: 14px;
-      font-size: var(--text-xs);
+      margin-bottom: 12px;
+      font-size: var(--fs-ui);
     }
     .spec-grid-table th, .spec-grid-table td {
       border: 1px solid var(--border-hairline);
-      padding: 5px 8px;
+      padding: 5px 7px;
       text-align: left;
       font-variant-numeric: tabular-nums;
     }
@@ -1241,166 +1209,203 @@
       font-weight: 600;
     }
     .disclosure-banner {
-      background: var(--sys-amber-soft);
-      border: 1px solid #e7d1a4;
-      border-left: 3px solid var(--sys-amber-line);
-      padding: 8px 11px;
-      font-size: var(--text-xs);
+      background: var(--accent-soft);
+      border: 1px solid #c3d4f6;
+      border-left: 3px solid var(--accent);
+      padding: 7px 10px;
       color: var(--text-primary);
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .error-list {
       background: var(--err-bg);
       border: 1px solid var(--err-line);
       color: var(--err-ink);
-      padding: 8px 12px;
+      padding: 7px 10px;
       font-family: var(--font-mono);
-      font-size: var(--text-xs);
-      margin-top: 10px;
+      margin-top: 8px;
       list-style-position: inside;
     }
     .success-note {
       background: var(--ok-bg);
       border: 1px solid var(--ok-line);
       color: var(--ok-ink);
-      padding: 7px 10px;
+      padding: 6px 9px;
       font-family: var(--font-mono);
-      font-size: var(--text-xs);
       margin-top: 8px;
     }
     .drop-zone {
-      border: 1.5px dashed var(--border-strong);
+      border: 1px solid var(--border-strong);
       background: var(--surface-raised);
-      padding: 16px;
+      padding: 14px;
       text-align: center;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .drop-zone.dragover { border-color: var(--accent); background: var(--accent-soft); }
-    .code-editor {
-      width: 100%;
-      min-height: 240px;
+
+    /* Line-numbered C0 editor with compile-error gutter highlight */
+    .editor-shell {
+      display: flex;
+      border: 1px solid var(--border-strong);
+      background: #fafbfd;
+      height: 270px;
+      overflow: hidden;
+    }
+    .editor-gutter {
+      width: 40px;
+      background: var(--surface-well);
+      border-right: 1px solid var(--border-hairline);
+      padding: 8px 0;
+      overflow: hidden;
+      flex-shrink: 0;
       font-family: var(--font-mono);
-      font-size: var(--text-xs);
+      font-size: var(--fs-ui);
       line-height: 1.5;
-      padding: 10px 12px;
+      color: var(--text-muted);
+      text-align: right;
+      user-select: none;
+      font-variant-numeric: tabular-nums;
+    }
+    .ed-ln {
+      padding: 0 7px 0 4px;
+      border-left: 3px solid transparent;
+    }
+    .ed-ln.err-line {
+      background: var(--err-bg);
+      color: var(--err-ink);
+      border-left-color: var(--bp-color);
+      font-weight: 700;
+    }
+    .code-editor {
+      flex: 1;
+      width: 100%;
+      min-width: 0;
+      height: 100%;
+      font-family: var(--font-mono);
+      font-size: var(--fs-ui);
+      line-height: 1.5;
+      padding: 8px 10px;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      resize: none;
+      tab-size: 2;
+      white-space: pre;
+      overflow: auto;
+    }
+    .code-editor-plain {
+      width: 100%;
+      min-height: 140px;
+      font-family: var(--font-mono);
+      font-size: var(--fs-ui);
+      line-height: 1.45;
+      padding: 8px 10px;
       border: 1px solid var(--border-strong);
       background: #fafbfd;
       color: var(--text-primary);
       resize: vertical;
-      tab-size: 2;
     }
+
     .bench-controls {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       flex-wrap: wrap;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
     .bench-card {
       background: var(--surface-raised);
       border: 1px solid var(--border-hairline);
       border-left: 3px solid var(--accent);
-      padding: 10px 12px;
-      margin-bottom: 14px;
+      padding: 9px 11px;
+      margin-bottom: 12px;
     }
     .bench-result-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
-      gap: 8px;
-      margin-top: 8px;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 6px;
+      margin-top: 6px;
     }
     .bench-stat {
       background: var(--surface-panel);
       border: 1px solid var(--border-hairline);
-      padding: 7px 9px;
+      padding: 6px 8px;
     }
     .bench-stat-val {
       font-family: var(--font-mono);
-      font-size: var(--text-md);
+      font-size: var(--fs-display);
       font-weight: 700;
       color: var(--accent);
       font-variant-numeric: tabular-nums;
     }
-    .bench-stat-lbl {
-      font-size: var(--text-2xs);
-      color: var(--text-muted);
+    .bench-stat-lbl { color: var(--text-muted); }
+
+    /* Responsive <= 1180px: stack Source above/collapse cleanly to 3 then 1 */
+    @media (max-width: 1180px) {
+      header.top-row { flex-wrap: wrap; padding: 5px 10px; gap: 6px; }
+      main { grid-template-columns: minmax(260px, 1fr) minmax(260px, 1fr) minmax(260px, 1fr); }
+      .source-col { grid-column: 1 / -1; max-height: 190px; border-right: none; border-bottom: 1px solid var(--border-strong); }
     }
 
-    /* Responsive <= 1000px */
-    @media (max-width: 1000px) {
+    @media (max-width: 960px) {
       body { height: auto; min-height: 100vh; overflow-y: auto; }
-      header { flex-wrap: wrap; }
-      main { grid-template-columns: 1fr; height: auto; }
+      main, main.no-source { grid-template-columns: 1fr; height: auto; }
+      .source-col { grid-column: auto; max-height: 220px; border-right: none; border-bottom: 1px solid var(--border-strong); }
       .disasm-col { border-right: none; border-bottom: 1px solid var(--border-strong); }
-      .right-split { border-left: none; border-top: 1px solid var(--border-strong); }
-      .panel { max-height: 360px; }
+      .right-split { border-left: none; border-top: 1px solid var(--border-strong); height: auto; overflow: visible; }
+      .panel { max-height: 320px; }
       .center-split { height: auto; }
-      .operand-panel { min-height: 130px; max-height: 240px; flex: none; border-bottom: 1px solid var(--border-strong); }
-      .call-panel { height: auto; min-height: 160px; max-height: 300px; flex: none; }
-      .splitter-h { display: none; }
+      .call-panel { max-height: 300px; flex: none; }
+      .operand-panel { max-height: 220px; flex: none; }
       .watch-panel { max-height: none; }
+      .heap-panel.collapsed, .stdout-panel.collapsed { max-height: 32px; }
     }
 
-    /* Mobile <= 760px */
     @media (max-width: 760px) {
-      .portfolio-bar { padding: 0 10px; gap: 16px; }
-      .pbar-demos-lbl { display: none; }
-      header { flex-direction: column; align-items: stretch; gap: 7px; padding: 8px 12px; }
-      .brand { justify-content: space-between; gap: 6px; }
-      .brand-sub { display: none; }
-      .header-actions { justify-content: flex-start; gap: 5px; }
-      .header-actions label[for="demoSelect"] { display: none; }
-      #demoSelect { flex: 1 1 100%; width: 100%; min-width: 0; }
-      .timeline-hero { padding: 8px 12px; }
-      .waveform-wrap { height: 48px; }
+      html, body { max-width: 100%; overflow-x: hidden; }
+      header.top-row { flex-direction: column; align-items: stretch; padding: 6px 10px; gap: 5px; width: 100%; max-width: 100%; min-width: 0; }
+      .top-left { gap: 7px; width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; }
+      .top-right { flex-wrap: wrap; width: 100%; max-width: 100%; min-width: 0; }
+      #demoSelect { flex: 1 1 100%; width: 100%; max-width: 100%; min-width: 0; }
+      .status-chip { max-width: 100%; flex: 1 1 auto; min-width: 0; }
+      .source-col, .source-body { max-width: 100%; min-width: 0; overflow-x: auto; }
+      .timeline-hero { padding: 6px 10px; width: 100%; max-width: 100%; }
+      .waveform-wrap { height: 40px; }
       .waveform-legend { display: none; }
-      .hero-controls-row { flex-direction: column; align-items: stretch; gap: 6px; }
+      .hero-controls-row { flex-direction: column; align-items: stretch; gap: 5px; }
       .control-cluster { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; width: 100%; }
       .control-divider { display: none; }
-      .control-cluster .btn-icon { justify-content: center; padding: 4px 4px; font-size: 11px; }
-      .hero-right { justify-content: space-between; }
-      .step-counter { min-width: auto; font-size: var(--text-xs); }
-      .instruction-card { flex-direction: column; align-items: flex-start; gap: 4px; padding: 6px 12px; }
-      .modal-backdrop { padding: 10px; }
+      .control-cluster .btn-icon { justify-content: center; padding: 0 4px; }
+      .hero-right { justify-content: space-between; min-width: 0; max-width: 100%; }
+      .step-counter { min-width: auto; }
+      .instruction-card { flex-direction: column; align-items: flex-start; gap: 3px; padding: 4px 10px; width: 100%; max-width: 100%; }
+      .instruction-left { flex-wrap: wrap; overflow: visible; }
+      .instruction-desc { white-space: normal; }
+      .modal-backdrop { padding: 8px; }
       .modal-box { max-height: 92vh; }
     }
   </style>
 </head>
 <body>
 
-  <!-- Cross-demo portfolio utility bar -->
-  <nav class="portfolio-bar" aria-label="Portfolio and sibling demos">
-    <div class="pbar-group">
-      <span class="pbar-mark" aria-hidden="true"></span>
-      <a class="pbar-link" href="https://dhruvkithany.github.io/">&#8592; Portfolio</a>
-      <span class="pbar-sep">/</span>
-      <a class="pbar-link" href="https://dhruvkithany.github.io/stackscope.html">Case study</a>
-    </div>
-    <div class="pbar-group">
-      <span class="pbar-demos-lbl">Demos:</span>
-      <a class="pbar-link active" href="https://dhruvkithany.github.io/StackScope/" aria-current="page">StackScope</a>
-      <span class="pbar-sep">&middot;</span>
-      <a class="pbar-link" href="https://dhruvkithany.github.io/demos/lobsim/">LobSim</a>
-      <span class="pbar-sep">&middot;</span>
-      <a class="pbar-link" href="https://dhruvkithany.github.io/demos/nanoinfer/">NanoInfer</a>
-      <span class="pbar-sep">&middot;</span>
-      <a class="pbar-link" href="https://dhruvkithany.github.io/demos/bitcheckers/">BitCheckers</a>
-      <span class="pbar-sep">|</span>
-      <a class="pbar-link" href="https://github.com/DhruvKithany/StackScope" target="_blank" rel="noopener noreferrer">GitHub &#8599;</a>
-    </div>
-  </nav>
-
-  <!-- Primary Instrument Header -->
-  <header>
-    <div class="brand">
+  <!-- ROW 1: Compact Mono Wordmark + Inline Portfolio Nav + Program Controls -->
+  <header class="top-row">
+    <div class="top-left">
       <span class="brand-title">StackScope</span>
-      <span class="mode-tag" id="modeBadge">Live JS C0VM</span>
-      <span class="brand-sub">C0 bytecode compiler &amp; debugger</span>
+      <span class="mode-tag" id="modeBadge">C0 subset · live JS</span>
+      <span class="nav-sep" aria-hidden="true">|</span>
+      <nav class="top-nav" aria-label="Portfolio and sibling demos">
+        <a class="pbar-link" href="https://dhruvkithany.github.io/">Portfolio</a>
+        <a class="pbar-link" href="https://dhruvkithany.github.io/stackscope.html">Case study</a>
+        <span class="nav-sep" aria-hidden="true">·</span>
+        <a class="pbar-link" href="https://dhruvkithany.github.io/demos/lobsim/">LobSim</a>
+        <a class="pbar-link" href="https://dhruvkithany.github.io/demos/nanoinfer/">NanoInfer</a>
+        <a class="pbar-link" href="https://dhruvkithany.github.io/demos/bitcheckers/">BitCheckers</a>
+        <a class="pbar-link" href="https://github.com/DhruvKithany/StackScope" target="_blank" rel="noopener noreferrer">GitHub &#8599;</a>
+      </nav>
     </div>
 
-    <div class="header-actions">
-      <label class="field-label" for="demoSelect">Program</label>
-      <select id="demoSelect" aria-label="Select built-in program">
+    <div class="top-right">
+      <select id="demoSelect" aria-label="Select program">
         <option value="factorial" selected>factorial (recursive call stack)</option>
         <option value="array_heap">array_heap (dynamic memory alloc)</option>
         <option value="collatz">collatz (arithmetic &amp; branching)</option>
@@ -1411,15 +1416,15 @@
       </select>
 
       <button id="editorBtn" type="button">Edit C0</button>
-      <button id="importBtn" type="button">Import trace</button>
+      <button id="importBtn" type="button">Import</button>
       <button id="specBtn" type="button">Spec &amp; Bench</button>
 
       <span class="status-chip" id="statusBadge">Ready</span>
     </div>
   </header>
 
-  <!-- HERO: Full-width Frame-Depth Timeline Scrubber & Controls -->
-  <section class="timeline-hero" aria-label="Execution timeline scrubber and controls">
+  <!-- ROW 2: Compact Frame-Depth Scrubber + Transport Strip -->
+  <section class="timeline-hero" aria-label="Execution trace scrubber and transport controls">
     <div class="waveform-wrap"
          id="timelineTrack"
          role="slider"
@@ -1429,15 +1434,8 @@
          aria-valuemax="0"
          aria-valuenow="0">
       <canvas id="waveformCanvas" class="waveform-canvas"></canvas>
-      <span class="waveform-caption" id="waveformCaption">Frame depth (max 1)</span>
-      <span class="waveform-legend" aria-hidden="true">
-        <span><i class="wf-dot" style="background: #1d4ed8;"></i>depth</span>
-        <span><i class="wf-dot" style="background: #6d28d9;"></i>call</span>
-        <span><i class="wf-dot" style="background: #9f1239;"></i>ret</span>
-        <span><i class="wf-dot" style="background: #15803d;"></i>alloc</span>
-        <span><i class="wf-dot" style="background: #0f766e;"></i>io</span>
-        <span><i class="wf-dot" style="background: #dc2626;"></i>bp</span>
-      </span>
+      <span class="waveform-caption" id="waveformCaption">depth max 1</span>
+      <span class="waveform-legend" id="waveformLegend" aria-hidden="true"></span>
       <div class="timeline-playhead" id="timelinePlayhead" style="left: 0%;"></div>
     </div>
 
@@ -1451,7 +1449,7 @@
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3L5 8l6 5V3z"/></svg>
           <span>Prev</span>
         </button>
-        <button id="btnPlay" type="button" class="btn-icon btn-primary" aria-label="Play or pause playback (Space)" title="Play / Pause (Space)">
+        <button id="btnPlay" type="button" class="btn-icon btn-primary" aria-label="Play or pause playback (Space)" title="Play / Pause / Replay (Space)">
           <svg id="playIcon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3l9 5-9 5V3z"/></svg>
           <span id="playLabel">Play</span>
         </button>
@@ -1471,7 +1469,7 @@
 
       <div class="hero-right">
         <div class="input-bar" id="programInputBar" aria-label="Editable program inputs"></div>
-        <div style="display: flex; align-items: center; gap: 5px;">
+        <div class="rate-wrap">
           <label class="field-label" for="speedSelect">Rate</label>
           <select id="speedSelect" aria-label="Playback speed">
             <option value="600">0.5×</option>
@@ -1487,7 +1485,7 @@
     <div class="outcome-banner" id="outcomeBanner" role="status"></div>
   </section>
 
-  <!-- Unified Pre-Execution Instruction Strip -->
+  <!-- Slim Instruction Strip -->
   <section class="instruction-card" aria-live="polite" aria-atomic="true">
     <div class="instruction-left">
       <span class="op-tag cls-stack" id="mechanicsClass">Ready</span>
@@ -1495,106 +1493,70 @@
       <span class="instruction-effect" id="mechanicsTransition">S → S'</span>
       <span class="instruction-desc" id="mechanicsDesc">Loading bytecode into live JS C0VM...</span>
     </div>
-    <span class="preexec-tag" id="preexecTag" title="Memory panels show VM state immediately before executing the highlighted instruction">pre-exec state</span>
+    <span class="preexec-tag" id="preexecTag" title="Memory panels show VM state immediately before executing the highlighted instruction">state before instruction</span>
   </section>
 
-  <!-- Main 3-Column Hairline Workspace -->
-  <main>
-    <!-- 01 Disassembly -->
+  <!-- Main 4-Column Flat Hairline Workspace -->
+  <main id="workspaceGrid">
+    <!-- Source (synced with active PC) -->
+    <section class="panel source-col" id="sourcePanel" aria-label="Source code synced to PC">
+      <div class="panel-header">
+        <span class="panel-title">Source</span>
+        <span class="panel-meta" id="sourceLineMeta">line —</span>
+      </div>
+      <div class="panel-body source-body" id="sourceListing"></div>
+    </section>
+
+    <!-- Disassembly -->
     <section class="panel disasm-col" aria-label="Disassembly">
       <div class="panel-header">
-        <div class="panel-title-wrap">
-          <span class="sec-num">01</span>
-          <span class="panel-title">Disassembly</span>
-        </div>
+        <span class="panel-title">Disassembly</span>
         <span class="panel-meta" id="currentFnLabel">_c0_main</span>
       </div>
       <div class="fn-tabs-bar" id="fnTabs" role="tablist" aria-label="Functions"></div>
       <div class="fn-meta-strip">
-        <span id="fnMetaArgs">args: 0</span>
-        <span id="fnMetaVars">locals: 0</span>
-        <span id="fnMetaCodeLen">size: 0 B</span>
-        <span id="bpSummary">bp: 0</span>
+        <span id="fnMetaArgs">args 0</span>
+        <span id="fnMetaVars">locals 0</span>
+        <span id="fnMetaCodeLen">0 B</span>
+        <span id="bpSummary">bp 0</span>
         <button type="button" class="bp-clear-btn" id="clearBpsBtn" style="display:none;">Clear</button>
       </div>
-      <div class="opcode-legend" aria-label="Opcode color legend">
-        <span class="leg-item"><i class="leg-swatch" style="background: var(--op-load);"></i>load</span>
-        <span class="leg-item"><i class="leg-swatch" style="background: var(--op-arith);"></i>arith</span>
-        <span class="leg-item"><i class="leg-swatch" style="background: var(--op-branch);"></i>branch</span>
-        <span class="leg-item"><i class="leg-swatch" style="background: var(--op-call);"></i>call</span>
-        <span class="leg-item"><i class="leg-swatch" style="background: var(--op-heap);"></i>heap</span>
-        <span class="leg-item"><i class="leg-swatch" style="background: var(--op-return);"></i>return</span>
-        <span class="leg-item"><i class="leg-swatch" style="background: var(--op-stack);"></i>stack</span>
-      </div>
+      <div class="opcode-legend" id="opcodeLegend" aria-label="Present opcode classes"></div>
       <div class="panel-body asm-list" id="bytecodeListing"></div>
     </section>
 
-    <!-- Center: 02 Operand Stack + Splitter + 03 Call Stack -->
+    <!-- Center: Call Stack (fills height) + Compact Bottom Operand Stack -->
     <div class="center-split" id="centerSplit">
-      <section class="panel operand-panel" aria-label="Operand stack">
-        <div class="panel-header">
-          <div class="panel-title-wrap">
-            <span class="sec-num">02</span>
-            <span class="panel-title">Operand stack (S)</span>
-          </div>
-          <span class="panel-meta" id="stackSizeLabel">0 items</span>
-        </div>
-        <div class="stack-rack" id="operandStack">
-          <div class="stack-empty-slot"><span>Empty operand tray</span><span>sp = 0</span></div>
-        </div>
-        <div class="stack-base-rail" aria-hidden="true"></div>
-      </section>
-
-      <div class="splitter-h"
-           id="stackSplitter"
-           role="separator"
-           tabindex="0"
-           aria-orientation="horizontal"
-           aria-label="Resize operand stack and call stack"
-           aria-valuemin="110"
-           aria-valuemax="600"
-           aria-valuenow="360"
-           title="Drag or use Up/Down arrows to resize; double-click to reset"></div>
-
       <section class="panel call-panel" id="callPanel" aria-label="Call stack">
         <div class="panel-header">
-          <div class="panel-title-wrap">
-            <span class="sec-num">03</span>
-            <span class="panel-title">Call stack</span>
-          </div>
-          <span class="panel-meta" id="callDepthLabel">depth: 1</span>
+          <span class="panel-title">Call stack</span>
+          <span class="panel-meta" id="callDepthLabel">depth 1</span>
         </div>
         <div class="panel-body call-body" id="callStack"></div>
       </section>
-    </div>
 
-    <!-- Right: 04 Dynamic Heap, 05 Watch, 06 Host Stdout -->
-    <div class="right-split">
-      <section class="panel heap-panel collapsed" id="heapPanel" aria-label="Dynamic heap">
+      <section class="panel operand-panel" id="operandPanel" aria-label="Operand stack">
         <div class="panel-header">
-          <div class="panel-title-wrap">
-            <span class="sec-num">04</span>
-            <span class="panel-title">Dynamic heap</span>
-          </div>
-          <span class="panel-meta" id="heapCountLabel">0 blocks</span>
+          <span class="panel-title">Operand stack (S)</span>
+          <span class="panel-meta" id="stackSizeLabel">0 / max 0</span>
         </div>
-        <div class="panel-body" id="heapContainer">
-          <div class="null-state">No heap allocations</div>
+        <div class="stack-rack" id="operandStack">
+          <div class="stack-empty-strip"><span>empty</span><span>sp = 0</span></div>
         </div>
       </section>
+    </div>
 
+    <!-- Right: Watch, Heap (32px when empty), Stdout (32px when empty), Metrics -->
+    <div class="right-split">
       <section class="panel watch-panel" id="watchPanel" aria-label="Watch expressions">
         <div class="panel-header">
-          <div class="panel-title-wrap">
-            <span class="sec-num">05</span>
-            <span class="panel-title">Watch</span>
-          </div>
-          <span class="panel-meta" id="watchCountLabel">0 exprs</span>
+          <span class="panel-title">Watch</span>
+          <span class="panel-meta" id="watchCountLabel">0</span>
         </div>
-        <div class="panel-body" style="padding: 7px 9px;">
+        <div class="panel-body">
           <form class="watch-form" id="watchForm">
-            <input type="text" id="watchInput" placeholder="e.g. V[0], S[top], heap#1[0]" aria-label="Add watch expression">
-            <button type="submit" style="height:25px; padding: 0 9px;">Add</button>
+            <input type="text" id="watchInput" placeholder="V[0], S[top], heap#1[0]" aria-label="Add watch expression">
+            <button type="submit">Add</button>
           </form>
           <div class="watch-chips" aria-label="Quick watch suggestions">
             <button type="button" class="watch-chip" data-expr="V[0]">V[0]</button>
@@ -1607,36 +1569,51 @@
         </div>
       </section>
 
-      <section class="panel stdout-panel collapsed" id="stdoutPanel" aria-label="Host stdout">
+      <section class="panel heap-panel collapsed" id="heapPanel" aria-label="Dynamic heap">
         <div class="panel-header">
-          <div class="panel-title-wrap">
-            <span class="sec-num">06</span>
-            <span class="panel-title">Host stdout</span>
-          </div>
+          <span class="panel-title">Heap</span>
+          <span class="panel-meta" id="heapCountLabel">0 blocks</span>
+        </div>
+        <div class="panel-body" id="heapContainer">
+          <div class="null-state">No heap allocations</div>
+        </div>
+      </section>
+
+      <section class="panel stdout-panel collapsed" id="stdoutPanel" aria-label="Stdout">
+        <div class="panel-header">
+          <span class="panel-title">Stdout</span>
           <div style="display: flex; align-items: center; gap: 6px;">
             <span class="panel-meta" id="stdoutStatusLabel">empty</span>
             <button type="button" class="collapse-btn" id="stdoutToggleBtn" aria-expanded="false" aria-controls="stdoutBody">Show</button>
           </div>
         </div>
-        <div class="panel-body" id="stdoutBody" style="padding: 7px;">
+        <div class="panel-body" id="stdoutBody" style="padding: 6px;">
           <div class="terminal-window" id="consoleOutput"></div>
         </div>
+      </section>
+
+      <section class="panel metrics-panel" aria-label="Trace metrics">
+        <div class="panel-header">
+          <span class="panel-title">Trace metrics</span>
+          <span class="panel-meta" id="metricsRuntime">js-c0vm</span>
+        </div>
+        <div class="metrics-grid" id="metricsGrid"></div>
       </section>
     </div>
   </main>
 
   <div class="timeline-tooltip" id="timelineTooltip"></div>
 
-  <!-- Modal 1: C0 Source Editor & Live Compiler -->
+  <!-- Modal 1: C0 Subset Editor & Live Compiler -->
   <div class="modal-backdrop" id="editorModal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="editorModalTitle">
     <div class="modal-box">
       <div class="modal-bar">
-        <span class="modal-title" id="editorModalTitle">C0 Source Editor &amp; In-Browser Compiler</span>
+        <span class="modal-title" id="editorModalTitle">C0 Subset Editor</span>
         <button id="closeEditorBtn" type="button" aria-label="Close source editor">Close [Esc]</button>
       </div>
       <div class="modal-body">
         <div class="disclosure-banner">
-          <strong>Live JS C0VM Toolchain:</strong> Compiles the C0 subset directly in your browser into big-endian <code>.bc0</code> bytecode (magic <code>0xC0C0FFEE</code>) and executes it on <code>vm.js</code> (JavaScript interpreter — not WebAssembly and not native C11 pointers).
+          <strong>Live JS C0VM:</strong> Compiles the C0 subset in your browser to big-endian <code>.bc0</code> bytecode (magic <code>0xC0C0FFEE</code>) and executes on <code>vm.js</code> (JavaScript interpreter, not WebAssembly or native C11).
         </div>
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
           <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
@@ -1654,10 +1631,20 @@
             <button type="button" id="compileRunBtn" class="btn-primary">Compile &amp; Load</button>
           </div>
         </div>
-        <textarea id="c0EditorArea" class="code-editor" spellcheck="false" aria-label="C0 source code editor"></textarea>
+
+        <div class="editor-shell">
+          <div class="editor-gutter" id="editorGutter" aria-hidden="true"></div>
+          <textarea id="c0EditorArea" class="code-editor" spellcheck="false" aria-label="C0 source code editor"></textarea>
+        </div>
         <div id="compileFeedback"></div>
-        <p style="margin-top: 10px; font-size: var(--text-xs); color: var(--text-muted);">
-          Supported subset: <code>int</code>, <code>bool</code>, <code>string</code>, <code>char</code>, <code>void</code>, <code>int[]</code>, <code>alloc_array(int, n)</code>, <code>a[i]</code>, <code>\length(a)</code>, <code>if/else</code>, <code>while</code>, <code>for</code>, recursion, compound ops, bitwise/logical ops, and native I/O (<code>print</code>, <code>println</code>, <code>printint</code>, <code>printbool</code>, <code>printchar</code>). Custom programs are encoded into the URL hash (<code>#src=...</code>) for sharing.
+
+        <h3 style="margin-top: 12px;">Supported C0 subset syntax</h3>
+        <p style="margin-bottom: 6px;">
+          Types: <code>int</code>, <code>bool</code>, <code>string</code>, <code>char</code>, <code>void</code>, <code>int[]</code>. Control/ops: <code>alloc_array(int, n)</code>, <code>a[i]</code>, <code>\length(a)</code>, <code>if/else</code>, <code>while</code>, <code>for</code>, recursion, compound/bitwise/logical ops. Custom source is shared via URL hash (<code>#src=...</code>).
+        </p>
+        <h3>Native signatures</h3>
+        <p style="font-family: var(--font-mono); color: var(--text-secondary); margin-bottom: 0;">
+          print(string) · println(string) · printint(int) · printbool(bool) · printchar(char) · string_length(string) · string_charat(string, int) · string_equal(string, string) · string_compare(string, string) · string_sub(string, int, int) · string_join(string, string) · int_to_string(int) · string_to_int(string) · bool_to_string(bool) · error(string)
         </p>
       </div>
     </div>
@@ -1667,13 +1654,13 @@
   <div class="modal-backdrop" id="importModal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
     <div class="modal-box">
       <div class="modal-bar">
-        <span class="modal-title" id="importModalTitle">Import Execution Trace (.json)</span>
+        <span class="modal-title" id="importModalTitle">Import Trace JSON</span>
         <button id="closeImportBtn" type="button" aria-label="Close import modal">Close [Esc]</button>
       </div>
       <div class="modal-body">
         <div class="drop-zone" id="dropZone">
           <p style="margin-bottom: 8px; color: var(--text-primary); font-weight: 600;">Drop a trace JSON file here, or choose from disk</p>
-          <div style="display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;">
+          <div style="display: flex; justify-content: center; gap: 6px; flex-wrap: wrap;">
             <button type="button" id="pickFileBtn" class="btn-primary">Choose .json file</button>
             <button type="button" id="downloadSampleBtn">Download sample trace</button>
             <button type="button" id="copySampleBtn">Copy sample JSON</button>
@@ -1681,15 +1668,15 @@
           <input type="file" id="fileInput" accept=".json,application/json" style="display: none;">
         </div>
 
-        <h3 style="margin-top: 10px;">Paste or edit JSON directly</h3>
-        <textarea id="importJsonArea" class="code-editor" style="min-height: 150px;" spellcheck="false" placeholder='{"functions":[...],"steps":[...],"return_value":0}' aria-label="Paste trace JSON"></textarea>
-        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
-          <button type="button" id="fillSampleBtn">Insert sample into box</button>
+        <h3>Paste or edit JSON directly</h3>
+        <textarea id="importJsonArea" class="code-editor-plain" spellcheck="false" placeholder='{"functions":[...],"steps":[...],"return_value":0}' aria-label="Paste trace JSON"></textarea>
+        <div style="display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px;">
+          <button type="button" id="fillSampleBtn">Insert sample</button>
           <button type="button" id="loadPastedJsonBtn" class="btn-primary">Validate &amp; Load</button>
         </div>
         <div id="importFeedback"></div>
 
-        <h3 style="margin-top: 16px;">Trace JSON Schema (<code>c0vm -t out.json prog.bc0</code>)</h3>
+        <h3 style="margin-top: 14px;">Trace JSON schema (<code>c0vm -t out.json prog.bc0</code>)</h3>
         <pre>{
   "functions": [
     {
@@ -1704,10 +1691,10 @@
       ]
     }
   ],
-  "steps": [                        // pre-execution snapshot per cycle (non-empty)
+  "steps": [                        // state-before-instruction snapshot per cycle (non-empty)
     {
       "step": 0,
-      "fn_id": 0,                   // matches functions[].id
+      "fn_id": 0,
       "pc": 0,
       "mnemonic": "bipush 42",
       "stack": [],                  // { "type": "int", "val": 42 } | { "type": "ptr", "addr": "heap#1" }
@@ -1718,10 +1705,10 @@
       "stdout": ""
     }
   ],
-  "return_value": 42                // integer (or null if truncated / trapped)
+  "return_value": 42                // integer (or null if capped / trapped)
 }</pre>
-        <p style="font-size: var(--text-xs); color: var(--text-muted);">
-          Legacy raw hex pointer strings in older traces are normalized to deterministic symbolic IDs (<code>heap#1</code>, <code>ptr#1</code>). Imported traces are disclosed as <code>Imported trace</code> across every cycle and use <code>?mode=trace&amp;step=N</code> (the raw JSON file itself stays client-side).
+        <p style="color: var(--text-muted); margin-bottom: 0;">
+          Legacy raw hex pointer strings in older traces normalize to deterministic symbolic IDs (<code>heap#1</code>, <code>ptr#1</code>). Imported traces show <code>Imported trace</code> on every cycle and use <code>?mode=trace&amp;step=N</code> (raw JSON stays client-side).
         </p>
       </div>
     </div>
@@ -1731,11 +1718,11 @@
   <div class="modal-backdrop" id="specModal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="specModalTitle">
     <div class="modal-box">
       <div class="modal-bar">
-        <span class="modal-title" id="specModalTitle">C0VM Architecture, Semantics &amp; Benchmarks</span>
+        <span class="modal-title" id="specModalTitle">C0VM Spec &amp; Benchmarks</span>
         <button id="closeSpecBtn" type="button" aria-label="Close architecture specification">Close [Esc]</button>
       </div>
       <div class="modal-tab-row">
-        <button class="spec-tab-btn active" type="button" data-tab="tab-bench">Benchmarks (Live + Native C11)</button>
+        <button class="spec-tab-btn active" type="button" data-tab="tab-bench">Benchmarks (Live JS + Offline C11)</button>
         <button class="spec-tab-btn" type="button" data-tab="tab-model">Execution model</button>
         <button class="spec-tab-btn" type="button" data-tab="tab-memory">Memory &amp; symbolic heap</button>
         <button class="spec-tab-btn" type="button" data-tab="tab-semantics">Formal semantics</button>
@@ -1744,10 +1731,10 @@
       <div class="modal-body">
         <div class="tab-pane-view active" id="tab-bench">
           <div class="disclosure-banner">
-            <strong>Runtime separation:</strong> This page executes C0 bytecode in a live <strong>JavaScript interpreter</strong> (<code>vm.js</code>) — not WebAssembly and not native C11. The offline C11 benchmarks below are separate reference measurements from <code>c0vm.exe</code> on desktop hardware.
+            <strong>Runtime separation:</strong> Live execution on this page runs in a <strong>JavaScript interpreter</strong> (<code>vm.js</code>) — not WebAssembly and not native C11. Offline C11 benchmarks below are separate desktop measurements of <code>c0vm.exe</code>.
           </div>
 
-          <h3>1. Live in-browser JS C0VM benchmark (measured on your device)</h3>
+          <h3>1. Live browser JS C0VM benchmark (measured on this device)</h3>
           <div class="bench-card">
             <div class="bench-controls">
               <label class="field-label" for="benchIters">Loop iterations</label>
@@ -1757,48 +1744,48 @@
                 <option value="100000">100,000 (1,200,009 ops)</option>
               </select>
               <button type="button" id="runBenchBtn" class="btn-primary">Run browser benchmark</button>
-              <span style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);" id="benchMachineLabel"></span>
+              <span style="font-family: var(--font-mono); color: var(--text-muted);" id="benchMachineLabel"></span>
             </div>
-            <div id="benchResultArea" style="font-size: var(--text-xs); color: var(--text-muted);">
-              Click <strong>Run browser benchmark</strong> to run 2 warmups + 5 timed iterations of the sum-loop bytecode (tracing disabled) inside this browser tab.
+            <div id="benchResultArea" style="color: var(--text-muted);">
+              Click <strong>Run browser benchmark</strong> to run 2 warmups + 5 timed runs of <code>sum_loop</code> (tracing off) inside this tab. Reports median first.
             </div>
           </div>
 
-          <h3>2. Offline native C11 reference benchmarks (not executed in browser)</h3>
-          <p style="font-size: var(--text-xs);">Recorded offline on <strong>Intel Core i7-12700H (2.30 GHz), Windows 11, MinGW GCC (<code>-std=c11</code>)</strong>, median of 15 runs. Binary size: <strong>96.3 KB</strong> (<code>-O2</code> switch) / <strong>99.8 KB</strong> (<code>-O2</code> computed-goto). Three separate recorded runs are labeled below:</p>
+          <h3>2. Offline native C11 reference benchmarks (not run in browser)</h3>
+          <p>Recorded offline on <strong>Intel Core i7-12700H (2.30 GHz), Windows 11, MinGW GCC (<code>-std=c11</code>)</strong>, <strong>median of 15 runs</strong>. Binary sizes: <code>96.3 KB</code> (<code>-O2</code> switch), <code>99.8 KB</code> (<code>-O2</code> computed-goto).</p>
           <table class="spec-grid-table">
             <thead>
               <tr>
                 <th>Run / Workload</th>
                 <th>Ops</th>
-                <th>Measurement</th>
-                <th>Derived Rate / Delta</th>
+                <th>Median time</th>
+                <th>Throughput / Delta</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td><strong>Run A · 1M ALU Loop (<code>-O2</code> switch)</strong></td>
                 <td>15,000,011</td>
-                <td>28.55 ms</td>
-                <td><strong>525.3 MIPS</strong></td>
+                <td><strong>28.55 ms</strong></td>
+                <td>525.3 MIPS</td>
               </tr>
               <tr>
                 <td><strong>Run B · 1M ALU Loop (<code>-O0</code> → <code>-O2</code> switch)</strong></td>
                 <td>15,000,011</td>
-                <td>103.74 ms → 28.96 ms</td>
-                <td>144.6 → 518.0 MIPS · <strong>3.58×</strong> (72.1% less time, +258% throughput)</td>
+                <td style="white-space:nowrap;">103.74 ms → <strong>28.96 ms</strong></td>
+                <td>144.6 → 518.0 MIPS (3.58×, 72.1% less time, +258% throughput)</td>
               </tr>
               <tr>
-                <td><strong>Run C · 1M ALU Loop (switch vs computed-goto, <code>-O2</code>)</strong></td>
+                <td><strong>Run C · 1M ALU Loop (switch vs goto, <code>-O2</code>)</strong></td>
                 <td>15,000,011</td>
-                <td>26.94 ms vs 35.40 ms</td>
-                <td><strong>556.8 MIPS</strong> (switch) vs <strong>423.7 MIPS</strong> (goto) · switch +31.4% throughput</td>
+                <td style="white-space:nowrap;"><strong>26.94 ms</strong> vs 35.40 ms</td>
+                <td>556.8 MIPS (switch) vs 423.7 MIPS (goto)</td>
               </tr>
               <tr>
-                <td>Small workloads (Fib N=20, Collatz 1..20, Primes ≤50, Fact 12!)</td>
+                <td>Small workloads (Fib 20, Collatz 1..20, Primes ≤50, Fact 12!)</td>
                 <td>1,134–10,000</td>
                 <td>4.77–6.26 ms</td>
-                <td>Process startup bounded (~5 ms floor); not steady-state MIPS</td>
+                <td>Windows startup floor (~5 ms); not steady-state MIPS</td>
               </tr>
             </tbody>
           </table>
@@ -1810,13 +1797,12 @@
           <table class="spec-grid-table">
             <thead><tr><th>Dimension</th><th>Stack VM (C0VM, JVM, Wasm)</th><th>Register VM (x86, ARM, LuaJIT)</th></tr></thead>
             <tbody>
-              <tr><td>Operand location</td><td>Implicit (top of operand stack S)</td><td>Explicit registers (e.g. r0, r1, r2)</td></tr>
+              <tr><td>Operand location</td><td>Implicit (top of operand stack S)</td><td>Explicit registers (r0, r1, r2)</td></tr>
               <tr><td>Instruction length</td><td>1-byte opcode + 0–2 operand bytes (1–3 B total)</td><td>ARM64: 4 B fixed; x86-64: 1–15 B variable</td></tr>
-              <tr><td>Compiler complexity</td><td>Lower (direct post-order AST emission)</td><td>Higher (register allocation required)</td></tr>
-              <tr><td>Stack bounds (C0VM)</td><td>Dynamic operand stack (init 32 or <code>code_length</code>, doubles via <code>realloc</code>); call stack capped at <code>MAX_CALL_DEPTH = 1024</code></td><td>Fixed architectural register file</td></tr>
+              <tr><td>Compiler complexity</td><td>Lower (post-order AST emission)</td><td>Higher (register allocation)</td></tr>
+              <tr><td>Stack bounds (C0VM)</td><td>Dynamic operand stack (init 32 or <code>code_length</code>, doubles via <code>realloc</code>); call stack cap <code>MAX_CALL_DEPTH = 1024</code></td><td>Fixed architectural register file</td></tr>
             </tbody>
           </table>
-          <p>Evaluating <code>(a + b) * c</code>:</p>
           <pre>vload V[0]   # Push a onto S
 vload V[1]   # Push b onto S
 iadd         # Pop a, b -> Push (a + b)
@@ -1841,7 +1827,7 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
         </div>
 
         <div class="tab-pane-view" id="tab-semantics" style="display: none;">
-          <h3>Pre-execution stack transition rules</h3>
+          <h3>State-before-instruction transition rules</h3>
           <p>Each cycle snapshot shows VM memory <strong>immediately before</strong> executing the highlighted instruction at <code>pc</code>:</p>
           <table class="spec-grid-table">
             <thead><tr><th>Opcode</th><th>Class</th><th>Stack transition</th><th>Behavior</th></tr></thead>
@@ -1860,15 +1846,15 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
           </table>
         </div>
 
-        <div class="tab-pane-view" id="tab-dispatch" style="display: none;">
-          <h3>Dual-mode C11 dispatch (already implemented in <code>src/c0vm.c</code>)</h3>
+        <div class="tab-dispatch tab-pane-view" id="tab-dispatch" style="display: none;">
+          <h3>Dual-mode C11 dispatch (implemented in <code>src/c0vm.c</code>)</h3>
           <p>Toggleable at compile time via <code>-DUSE_COMPUTED_GOTO</code> (default: portable C11 <code>switch</code>):</p>
-          <p><strong>1. Switch dispatch (default, portable <code>-std=c11</code>):</strong> Measured <strong>556.8 MIPS</strong> (26.94 ms) on the 1M-iteration ALU loop (Run C) and <strong>525.3 MIPS</strong> (28.55 ms) in baseline Run A.</p>
+          <p><strong>1. Switch dispatch (default, <code>-std=c11</code>):</strong> Run C median <strong>26.94 ms</strong> (556.8 MIPS); Run A median <strong>28.55 ms</strong> (525.3 MIPS).</p>
           <pre>while (true) {
     uint8_t op = fetch_u8(fr);
     switch (op) { case IADD: ... break; }
 }</pre>
-          <p><strong>2. Computed-goto direct threaded (<code>-DUSE_COMPUTED_GOTO</code>):</strong> Measured <strong>423.7 MIPS</strong> (35.40 ms) on the 1M-iteration ALU loop (Run C) — slower than compact switch dispatch on that low-diversity loop on i7-12700H.</p>
+          <p><strong>2. Computed-goto direct threaded (<code>-DUSE_COMPUTED_GOTO</code>):</strong> Run C median <strong>35.40 ms</strong> (423.7 MIPS) on the same 1M ALU loop on i7-12700H.</p>
           <pre>#define DISPATCH() goto *dispatch_table[fetch_u8(fr)]</pre>
         </div>
       </div>
@@ -1903,10 +1889,15 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
       let watchExprs = [];
       let prevWatchVals = new Map();
       let eventPositions = [];
+      let presentEventKinds = new Set();
       let maxCallDepth = 1;
+      let maxStackDepth = 0;
+      let peakHeapBlocks = 0;
       let lastClampMessage = '';
+      let editorErrorLine = null;
 
       // Elements
+      const workspaceGrid = document.getElementById('workspaceGrid');
       const demoSelect = document.getElementById('demoSelect');
       const customOption = demoSelect.querySelector('option[value="__custom__"]');
       const traceOption = demoSelect.querySelector('option[value="__trace__"]');
@@ -1919,6 +1910,7 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
       const timelineTrack = document.getElementById('timelineTrack');
       const waveformCanvas = document.getElementById('waveformCanvas');
       const waveformCaption = document.getElementById('waveformCaption');
+      const waveformLegend = document.getElementById('waveformLegend');
       const timelinePlayhead = document.getElementById('timelinePlayhead');
       const timelineTooltip = document.getElementById('timelineTooltip');
       const stepDisplay = document.getElementById('stepDisplay');
@@ -1943,6 +1935,9 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
       const mechanicsDesc = document.getElementById('mechanicsDesc');
       const preexecTag = document.getElementById('preexecTag');
 
+      const sourceListing = document.getElementById('sourceListing');
+      const sourceLineMeta = document.getElementById('sourceLineMeta');
+
       const fnTabs = document.getElementById('fnTabs');
       const currentFnLabel = document.getElementById('currentFnLabel');
       const fnMetaArgs = document.getElementById('fnMetaArgs');
@@ -1950,15 +1945,14 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
       const fnMetaCodeLen = document.getElementById('fnMetaCodeLen');
       const bpSummary = document.getElementById('bpSummary');
       const clearBpsBtn = document.getElementById('clearBpsBtn');
+      const opcodeLegend = document.getElementById('opcodeLegend');
       const bytecodeListing = document.getElementById('bytecodeListing');
 
+      const operandPanel = document.getElementById('operandPanel');
       const operandStack = document.getElementById('operandStack');
       const stackSizeLabel = document.getElementById('stackSizeLabel');
       const callStack = document.getElementById('callStack');
       const callDepthLabel = document.getElementById('callDepthLabel');
-      const centerSplit = document.getElementById('centerSplit');
-      const callPanel = document.getElementById('callPanel');
-      const stackSplitter = document.getElementById('stackSplitter');
 
       const heapPanel = document.getElementById('heapPanel');
       const heapCountLabel = document.getElementById('heapCountLabel');
@@ -1974,11 +1968,15 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
       const stdoutStatusLabel = document.getElementById('stdoutStatusLabel');
       const consoleOutput = document.getElementById('consoleOutput');
 
+      const metricsRuntime = document.getElementById('metricsRuntime');
+      const metricsGrid = document.getElementById('metricsGrid');
+
       // Modals
       const editorModal = document.getElementById('editorModal');
       const closeEditorBtn = document.getElementById('closeEditorBtn');
       const cancelEditorBtn = document.getElementById('cancelEditorBtn');
       const snippetSelect = document.getElementById('snippetSelect');
+      const editorGutter = document.getElementById('editorGutter');
       const c0EditorArea = document.getElementById('c0EditorArea');
       const compileRunBtn = document.getElementById('compileRunBtn');
       const compileFeedback = document.getElementById('compileFeedback');
@@ -2006,6 +2004,7 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
 
       const PLAY_SVG = '<path d="M4 3l9 5-9 5V3z"/>';
       const PAUSE_SVG = '<path d="M4 3h3v10H4V3zm5 0h3v10H9V3z"/>';
+      const REPLAY_SVG = '<path d="M8 2a6 6 0 1 1-5.65 4h2.1A4 4 0 1 0 8 4v2L4.5 3 8 0v2z"/>';
 
       function escapeHtml(s) {
         return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -2032,7 +2031,7 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
         } catch (e) { return null; }
       }
 
-      // Resolve opaque native/string/int pool tokens into readable labels!
+      // Resolve native/string/int pool labels
       function resolveNativeLabel(arg) {
         const m = String(arg || '').match(/^native_(\d+)$/);
         if (!m || !currentTrace || !Array.isArray(currentTrace.native_table)) return arg;
@@ -2061,6 +2060,19 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
         return lit !== null ? `${addr} (${lit})` : addr;
       }
 
+      const CLASS_META = {
+        load:   { label: 'load',   color: 'var(--op-load)' },
+        arith:  { label: 'arith',  color: 'var(--op-arith)' },
+        branch: { label: 'branch', color: 'var(--op-branch)' },
+        call:   { label: 'call',   color: 'var(--op-call)' },
+        heap:   { label: 'heap',   color: 'var(--op-heap)' },
+        return: { label: 'return', color: 'var(--op-return)' },
+        stack:  { label: 'stack',  color: 'var(--op-stack)' },
+      };
+      const CLASS_LABEL = {
+        load: 'Load', arith: 'Arith', branch: 'Branch',
+        return: 'Return', call: 'Call', heap: 'Heap', stack: 'Stack',
+      };
       function getOpcodeClass(mnemonic) {
         const op = (mnemonic || '').split(' ')[0];
         if (['bipush', 'ildc', 'aldc', 'aconst_null', 'vload', 'vstore', 'imload', 'imstore', 'amload', 'amstore'].includes(op)) return 'load';
@@ -2071,10 +2083,6 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
         if (['new', 'newarray', 'arraylength', 'aadds', 'aaddf', 'getfield', 'putfield'].includes(op)) return 'heap';
         return 'stack';
       }
-      const CLASS_LABEL = {
-        load: 'Load', arith: 'Arith', branch: 'Branch',
-        return: 'Return', call: 'Call', heap: 'Heap', stack: 'Stack',
-      };
 
       function getFnDisplayName(fnId) {
         if (!currentTrace || !currentTrace.functions) return `fn_${fnId}`;
@@ -2095,7 +2103,7 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
         traceOption.hidden = currentSourceMode !== 'imported-json';
         if (currentSourceMode === 'custom-c0') {
           demoSelect.value = '__custom__';
-          modeBadge.textContent = 'Custom C0 · Live JS';
+          modeBadge.textContent = 'Custom C0 · live JS';
           modeBadge.className = 'mode-tag custom';
         } else if (currentSourceMode === 'imported-json') {
           demoSelect.value = '__trace__';
@@ -2103,7 +2111,7 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
           modeBadge.className = 'mode-tag trace';
         } else {
           demoSelect.value = currentProgramKey;
-          modeBadge.textContent = 'Live JS C0VM';
+          modeBadge.textContent = 'C0 subset · live JS';
           modeBadge.className = 'mode-tag';
         }
       }
@@ -2130,6 +2138,23 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
         }
       }
 
+      function updatePlayButtonState() {
+        const maxStep = currentTrace && currentTrace.steps ? currentTrace.steps.length - 1 : 0;
+        if (isPlaying) {
+          playLabel.textContent = 'Pause';
+          playIcon.innerHTML = PAUSE_SVG;
+          btnPlay.setAttribute('aria-label', 'Pause playback (Space)');
+        } else if (currentStepIdx >= maxStep && maxStep > 0) {
+          playLabel.textContent = 'Replay';
+          playIcon.innerHTML = REPLAY_SVG;
+          btnPlay.setAttribute('aria-label', 'Replay from cycle 0 (Space)');
+        } else {
+          playLabel.textContent = 'Play';
+          playIcon.innerHTML = PLAY_SVG;
+          btnPlay.setAttribute('aria-label', 'Play playback (Space)');
+        }
+      }
+
       function getInstructionConcept(mnemonic, step, isFinalStep) {
         const parts = (mnemonic || '').split(' ');
         const op = parts[0];
@@ -2141,44 +2166,43 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
           return {
             cls,
             title: mnemonic,
-            transition: 'trace capped',
-            desc: `Stopped recording at <code>${step.step}</code> cycles (execution did not terminate; next op <code>${escapeHtml(mnemonic)}</code> not run).`,
+            transition: 'capped',
+            desc: `Stopped at <code>${step.step}</code> cycles (execution did not terminate; next op <code>${escapeHtml(mnemonic)}</code> not run).`,
           };
         }
 
         switch (op) {
-          case 'bipush': return { cls, title: `bipush ${arg}`, transition: `S → S, ${arg}`, desc: `Will push signed 8-bit integer <code>${escapeHtml(arg)}</code> onto S.` };
+          case 'bipush': return { cls, title: `bipush ${arg}`, transition: `S → S, ${arg}`, desc: `Push signed int8 <code>${escapeHtml(arg)}</code>.` };
           case 'ildc': {
             const val = resolveIntPool(arg);
             const suffix = val !== null ? ` (= ${val})` : '';
-            return { cls, title: `ildc ${arg}${suffix}`, transition: `S → S, ${val !== null ? val : arg}`, desc: `Will push 32-bit constant <code>${escapeHtml(arg)}</code>${suffix ? ' = <code>' + val + '</code>' : ''} onto S.` };
+            return { cls, title: `ildc ${arg}${suffix}`, transition: `S → S, ${val !== null ? val : arg}`, desc: `Push int32 constant <code>${escapeHtml(arg)}</code>.` };
           }
           case 'aldc': {
             const lit = resolveStringLiteral(arg);
-            const suffix = lit !== null ? ` (${lit})` : '';
-            return { cls, title: `aldc ${arg}${suffix}`, transition: `S → S, ptr`, desc: `Will push symbolic pointer to string literal <code>${escapeHtml(arg)}</code>${suffix ? ' <code>' + escapeHtml(lit) + '</code>' : ''}.` };
+            return { cls, title: `aldc ${arg}`, transition: `S → S, ptr`, desc: `Push string pointer <code>${escapeHtml(arg)}</code>${lit !== null ? ' <code>' + escapeHtml(lit) + '</code>' : ''}.` };
           }
-          case 'aconst_null': return { cls, title: 'aconst_null', transition: 'S → S, NULL', desc: 'Will push a null pointer onto S.' };
-          case 'vload': return { cls, title: `vload ${arg}`, transition: `S → S, ${arg}`, desc: `Will copy local <code>${escapeHtml(arg)}</code> onto the top of S.` };
-          case 'vstore': return { cls, title: `vstore ${arg}`, transition: `S, v → S (${arg} = v)`, desc: `Will pop top of S and store it in local <code>${escapeHtml(arg)}</code>.` };
-          case 'iadd': return { cls, title: 'iadd', transition: 'S, x, y → S, x+y', desc: 'Will pop <code>y</code> and <code>x</code>, push 32-bit sum <code>x + y</code>.' };
-          case 'isub': return { cls, title: 'isub', transition: 'S, x, y → S, x−y', desc: 'Will pop <code>y</code> and <code>x</code>, push <code>x − y</code>.' };
-          case 'imul': return { cls, title: 'imul', transition: 'S, x, y → S, x×y', desc: 'Will pop <code>y</code> and <code>x</code>, push product <code>x × y</code>.' };
-          case 'idiv': return { cls, title: 'idiv', transition: 'S, x, y → S, x/y', desc: 'Will pop divisor <code>y</code> and dividend <code>x</code>, push quotient (traps on <code>0</code>).' };
-          case 'irem': return { cls, title: 'irem', transition: 'S, x, y → S, x%y', desc: 'Will pop divisor <code>y</code> and dividend <code>x</code>, push remainder (traps on <code>0</code>).' };
-          case 'ineg': return { cls, title: 'ineg', transition: 'S, x → S, −x', desc: 'Will pop <code>x</code> and push its two\'s-complement negation.' };
+          case 'aconst_null': return { cls, title: 'aconst_null', transition: 'S → S, NULL', desc: 'Push null pointer.' };
+          case 'vload': return { cls, title: `vload ${arg}`, transition: `S → S, ${arg}`, desc: `Copy local <code>${escapeHtml(arg)}</code> to S.` };
+          case 'vstore': return { cls, title: `vstore ${arg}`, transition: `S, v → S (${arg} = v)`, desc: `Pop S into local <code>${escapeHtml(arg)}</code>.` };
+          case 'iadd': return { cls, title: 'iadd', transition: 'S, x, y → S, x+y', desc: 'Pop y, x; push 32-bit sum.' };
+          case 'isub': return { cls, title: 'isub', transition: 'S, x, y → S, x−y', desc: 'Pop y, x; push difference.' };
+          case 'imul': return { cls, title: 'imul', transition: 'S, x, y → S, x×y', desc: 'Pop y, x; push product.' };
+          case 'idiv': return { cls, title: 'idiv', transition: 'S, x, y → S, x/y', desc: 'Pop y, x; push quotient (traps on 0).' };
+          case 'irem': return { cls, title: 'irem', transition: 'S, x, y → S, x%y', desc: 'Pop y, x; push remainder (traps on 0).' };
+          case 'ineg': return { cls, title: 'ineg', transition: 'S, x → S, −x', desc: 'Negate top int.' };
           case 'iand': case 'ior': case 'ixor':
-            return { cls, title: op, transition: `S, x, y → S, x ${op.slice(1)} y`, desc: `Will compute bitwise <code>${op}</code> on top two ints.` };
+            return { cls, title: op, transition: `S, x, y → S, x ${op.slice(1)} y`, desc: `Bitwise <code>${op}</code>.` };
           case 'ishl': case 'ishr': case 'iushr':
-            return { cls, title: op, transition: `S, x, y → S, shifted`, desc: `Will shift <code>x</code> by <code>y</code> bits (traps if <code>y &lt; 0</code> or <code>y ≥ 32</code>).` };
-          case 'pop': return { cls, title: 'pop', transition: 'S, v → S', desc: 'Will discard the top item from S.' };
-          case 'pop2': return { cls, title: 'pop2', transition: 'S, a, b → S', desc: 'Will discard the top two items from S.' };
-          case 'dup': return { cls, title: 'dup', transition: 'S, v → S, v, v', desc: 'Will duplicate the top item on S.' };
-          case 'swap': return { cls, title: 'swap', transition: 'S, x, y → S, y, x', desc: 'Will exchange the top two items on S.' };
+            return { cls, title: op, transition: 'S, x, y → S, shifted', desc: 'Shift (traps if y &lt; 0 or y ≥ 32).' };
+          case 'pop': return { cls, title: 'pop', transition: 'S, v → S', desc: 'Discard top item.' };
+          case 'pop2': return { cls, title: 'pop2', transition: 'S, a, b → S', desc: 'Discard top two items.' };
+          case 'dup': return { cls, title: 'dup', transition: 'S, v → S, v, v', desc: 'Duplicate top item.' };
+          case 'swap': return { cls, title: 'swap', transition: 'S, x, y → S, y, x', desc: 'Swap top two items.' };
           case 'goto': {
             const tm = mnemonic.match(/target:\s*([0-9a-fA-F]+)/);
             const tStr = tm ? `0x${tm[1]}` : 'target';
-            return { cls, title: `goto ${tStr}`, transition: `pc = ${tStr}`, desc: `Will jump unconditionally to <code>${tStr}</code>.` };
+            return { cls, title: `goto ${tStr}`, transition: `pc = ${tStr}`, desc: `Jump to <code>${tStr}</code>.` };
           }
           case 'invokestatic': {
             const targetId = parseInt((arg || '').replace('fn_', ''), 10);
@@ -2188,45 +2212,45 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
             return {
               cls,
               title: `invokestatic ${arg}`,
-              transition: `S, args(${nargs}) → new frame`,
-              desc: `Will freeze caller PC at <code>${formatHexPc(step.pc + 3)}</code>, push frame for <code>${escapeHtml(sig)}</code> (depth ${depth} → ${depth + 1}), and jump to <code>0x0000</code>.`,
+              transition: `S, args(${nargs}) → frame`,
+              desc: `Save ret <code>${formatHexPc(step.pc + 3)}</code>; push <code>${escapeHtml(sig)}</code> (depth ${depth} → ${depth + 1}).`,
             };
           }
           case 'invokenative': {
             const resolved = resolveNativeLabel(arg);
-            return { cls, title: `invokenative ${resolved}`, transition: 'S, args → S, ret', desc: `Will call native host routine <code>${escapeHtml(resolved)}</code> and push its return value.` };
+            return { cls, title: `invokenative ${resolved}`, transition: 'S, args → S, ret', desc: `Call native <code>${escapeHtml(resolved)}</code>.` };
           }
           case 'return':
             if (depth > 1) {
-              return { cls, title: 'return', transition: 'S, v → S_caller, v', desc: `Will pop return value, tear down active frame (depth ${depth} → ${depth - 1}), and resume caller.` };
+              return { cls, title: 'return', transition: 'S, v → S_caller, v', desc: `Pop frame (depth ${depth} → ${depth - 1}); pass return value to caller.` };
             }
             if (currentTrace && currentTrace.return_value !== null && currentTrace.return_value !== undefined) {
-              return { cls, title: 'return (exit)', transition: `S, v → exit(${currentTrace.return_value})`, desc: `Will exit <code>_c0_main</code> with return value <code>${currentTrace.return_value}</code>.` };
+              return { cls, title: 'return (exit)', transition: `exit(${currentTrace.return_value})`, desc: `Exit <code>_c0_main</code> with <code>${currentTrace.return_value}</code>.` };
             }
-            return { cls, title: 'return', transition: 'S, v → exit', desc: 'Will return from <code>_c0_main</code>.' };
-          case 'newarray': return { cls, title: `newarray ${arg}`, transition: 'S, n → S, heap#k', desc: `Will pop length, allocate bounded array (${escapeHtml(arg)}), and push symbolic pointer.` };
-          case 'new': return { cls, title: `new ${arg}`, transition: 'S → S, heap#k', desc: `Will allocate zeroed struct (${escapeHtml(arg)}) on the dynamic heap.` };
-          case 'arraylength': return { cls, title: 'arraylength', transition: 'S, arr → S, count', desc: 'Will push array element count.' };
-          case 'aadds': return { cls, title: 'aadds', transition: 'S, arr, i → S, arr[i]', desc: 'Will bounds-check <code>i</code> and push symbolic element pointer <code>arr[i]</code>.' };
-          case 'aaddf': return { cls, title: `aaddf ${arg}`, transition: 'S, p → S, p+off', desc: `Will push symbolic struct field pointer (<code>${escapeHtml(arg)}</code>).` };
-          case 'imload': return { cls, title: 'imload', transition: 'S, p → S, *p', desc: 'Will load 32-bit integer from symbolic heap pointer <code>p</code>.' };
-          case 'imstore': return { cls, title: 'imstore', transition: 'S, p, v → S', desc: 'Will store 32-bit integer <code>v</code> at symbolic heap address <code>p</code>.' };
-          case 'amload': return { cls, title: 'amload', transition: 'S, p → S, *p', desc: 'Will load pointer value from heap address <code>p</code>.' };
-          case 'amstore': return { cls, title: 'amstore', transition: 'S, p, v → S', desc: 'Will store pointer value at heap address <code>p</code>.' };
-          case 'athrow': return { cls, title: 'athrow', transition: 'S, err → trap', desc: 'Will raise a runtime fault trap and abort.' };
+            return { cls, title: 'return', transition: 'S, v → exit', desc: 'Exit <code>_c0_main</code>.' };
+          case 'newarray': return { cls, title: `newarray ${arg}`, transition: 'S, n → S, heap#k', desc: `Allocate bounded array (${escapeHtml(arg)}).` };
+          case 'new': return { cls, title: `new ${arg}`, transition: 'S → S, heap#k', desc: `Allocate zeroed struct (${escapeHtml(arg)}).` };
+          case 'arraylength': return { cls, title: 'arraylength', transition: 'S, arr → S, count', desc: 'Push array element count.' };
+          case 'aadds': return { cls, title: 'aadds', transition: 'S, arr, i → S, arr[i]', desc: 'Bounds-check index; push element pointer.' };
+          case 'aaddf': return { cls, title: `aaddf ${arg}`, transition: 'S, p → S, p+off', desc: `Push struct field pointer.` };
+          case 'imload': return { cls, title: 'imload', transition: 'S, p → S, *p', desc: 'Load int32 from heap pointer.' };
+          case 'imstore': return { cls, title: 'imstore', transition: 'S, p, v → S', desc: 'Store int32 to heap pointer.' };
+          case 'amload': return { cls, title: 'amload', transition: 'S, p → S, *p', desc: 'Load pointer from heap.' };
+          case 'amstore': return { cls, title: 'amstore', transition: 'S, p, v → S', desc: 'Store pointer to heap.' };
+          case 'athrow': return { cls, title: 'athrow', transition: 'S, err → trap', desc: 'Raise runtime fault trap.' };
           case 'checktag': case 'hastag':
-            return { cls, title: op, transition: 'S → S (stub)', desc: `No-op tag stub (skips 2 operand bytes).` };
+            return { cls, title: op, transition: 'S → S (stub)', desc: 'No-op tag stub (skips 2 bytes).' };
           default:
             if (op.startsWith('if') || op === 'acmpeq' || op === 'acmpne') {
               const tm = mnemonic.match(/target:\s*([0-9a-fA-F]+)/);
               const tStr = tm ? `0x${tm[1]}` : 'target';
-              return { cls, title: `${op} ${arg}`, transition: `cond ? ${tStr} : next`, desc: `Will test condition; jump to <code>${tStr}</code> if true, else fall through.` };
+              return { cls, title: `${op} ${arg}`, transition: `cond ? ${tStr} : next`, desc: `Branch to <code>${tStr}</code> if condition holds.` };
             }
-            return { cls, title: mnemonic, transition: "S → S'", desc: `Will execute <code>${escapeHtml(mnemonic)}</code> at <code>${formatHexPc(step.pc)}</code>.` };
+            return { cls, title: mnemonic, transition: "S → S'", desc: `Execute <code>${escapeHtml(mnemonic)}</code> at <code>${formatHexPc(step.pc)}</code>.` };
         }
       }
 
-      // Execute built-in program with explicit clamp warnings (never silently clamp!)
+      // Execute built-in program with explicit clamp warnings + synced sourceMaps
       function executeBuiltinProgram(key, inputOverrides) {
         const meta = PROGRAMS[key];
         if (!meta) return null;
@@ -2278,11 +2302,11 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
               .replace(/int a = -?\d+;/, `int a = ${vals.a};`)
               .replace(/int b = -?\d+;/, `int b = ${vals.b};`);
           }
-          trace = VM.executeBC0(bc0, { trace: true, fnNames: meta.fnNames });
+          trace = VM.executeBC0(bc0, { trace: true, fnNames: meta.fnNames, sourceMaps: meta.sourceMaps || null });
         } else {
           if (key === 'collatz') usedSource = meta.source.replace(/collatz_steps\(\d+\)/, `collatz_steps(${vals.n})`);
           const comp = VM.compileC0(usedSource);
-          trace = VM.executeBC0(comp.bc0, { trace: true, fnNames: comp.fnNames });
+          trace = VM.executeBC0(comp.bc0, { trace: true, fnNames: comp.fnNames, sourceMaps: comp.sourceMaps || null });
         }
 
         currentSourceMode = 'builtin';
@@ -2300,7 +2324,7 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
         programInputBar.style.display = 'flex';
         const lbl = document.createElement('span');
         lbl.className = 'input-bar-label';
-        lbl.textContent = 'Input:';
+        lbl.textContent = 'Input';
         programInputBar.appendChild(lbl);
 
         const fieldRefs = {};
@@ -2327,7 +2351,7 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
         applyBtn.type = 'button';
         applyBtn.className = 'btn-apply-arg';
         applyBtn.textContent = 'Recompile';
-        applyBtn.title = 'Patch bytecode / recompile with updated input and reset to cycle 0';
+        applyBtn.title = 'Patches int8 operand bytes (or recompiles C0 source for larger values) and resets to cycle 0';
         applyBtn.addEventListener('click', () => {
           pause();
           const nextVals = {};
@@ -2341,7 +2365,7 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
         programInputBar.appendChild(applyBtn);
       }
 
-      // Shareable URL state (handles built-in, custom C0 via #src=, and imported trace!)
+      // Shareable URL state
       function updateUrlState() {
         try {
           const url = new URL(window.location.href);
@@ -2366,59 +2390,6 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
         } catch (e) {}
       }
 
-      // Resizable Call Stack Splitter
-      const SPLITTER_STORAGE_KEY = 'stackscope.callPanelHeight';
-      const DEFAULT_CALL_HEIGHT = 360;
-
-      function applyCallPanelHeight(heightPx, persist) {
-        const containerHeight = centerSplit.clientHeight;
-        const minH = 110;
-        const maxH = containerHeight > 0 ? Math.max(minH, Math.floor(containerHeight * 0.74)) : 600;
-        const clamped = Math.min(Math.max(heightPx, minH), maxH);
-        callPanel.style.height = clamped + 'px';
-        stackSplitter.setAttribute('aria-valuemin', String(minH));
-        stackSplitter.setAttribute('aria-valuemax', String(maxH));
-        stackSplitter.setAttribute('aria-valuenow', String(Math.round(clamped)));
-        if (persist) {
-          try { localStorage.setItem(SPLITTER_STORAGE_KEY, String(Math.round(clamped))); } catch (e) {}
-        }
-      }
-
-      (function initSplitter() {
-        try {
-          const saved = parseInt(localStorage.getItem(SPLITTER_STORAGE_KEY) || '', 10);
-          if (!isNaN(saved) && saved >= 110) callPanel.style.height = saved + 'px';
-        } catch (e) {}
-        let dragging = false, startY = 0, startHeight = DEFAULT_CALL_HEIGHT;
-        stackSplitter.addEventListener('pointerdown', (e) => {
-          dragging = true; startY = e.clientY;
-          startHeight = callPanel.getBoundingClientRect().height;
-          stackSplitter.classList.add('dragging');
-          stackSplitter.setPointerCapture(e.pointerId);
-          e.preventDefault();
-        });
-        stackSplitter.addEventListener('pointermove', (e) => {
-          if (!dragging) return;
-          applyCallPanelHeight(startHeight + (startY - e.clientY), false);
-        });
-        function endDrag(e) {
-          if (!dragging) return;
-          dragging = false;
-          stackSplitter.classList.remove('dragging');
-          if (stackSplitter.hasPointerCapture(e.pointerId)) stackSplitter.releasePointerCapture(e.pointerId);
-          applyCallPanelHeight(callPanel.getBoundingClientRect().height, true);
-        }
-        stackSplitter.addEventListener('pointerup', endDrag);
-        stackSplitter.addEventListener('pointercancel', endDrag);
-        stackSplitter.addEventListener('dblclick', () => applyCallPanelHeight(DEFAULT_CALL_HEIGHT, true));
-        stackSplitter.addEventListener('keydown', (e) => {
-          const cur = callPanel.getBoundingClientRect().height;
-          if (e.key === 'ArrowUp') { e.preventDefault(); applyCallPanelHeight(cur + 24, true); }
-          else if (e.key === 'ArrowDown') { e.preventDefault(); applyCallPanelHeight(cur - 24, true); }
-          else if (e.key === 'Home') { e.preventDefault(); applyCallPanelHeight(DEFAULT_CALL_HEIGHT, true); }
-        });
-      })();
-
       // Stdout collapse
       function setStdoutExpanded(expanded) {
         stdoutExpanded = expanded;
@@ -2432,31 +2403,93 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
         setStdoutExpanded(!stdoutExpanded);
       });
 
-      // Hero Timeline Waveform Canvas — flat drafting histogram + event lane + cycle ruler!
+      // Timeline metrics + dynamic waveform legend (only event kinds actually present!)
       function computeTimelineMetrics(trace) {
         eventPositions = [];
+        presentEventKinds = new Set();
         maxCallDepth = 1;
+        maxStackDepth = 0;
+        peakHeapBlocks = 0;
         if (!trace || !trace.steps || trace.steps.length === 0) return;
         const steps = trace.steps;
         for (let i = 0; i < steps.length; i++) {
           const s = steps[i];
           const d = s.call_stack ? s.call_stack.length : 1;
           if (d > maxCallDepth) maxCallDepth = d;
+          const sp = s.stack ? s.stack.length : 0;
+          if (sp > maxStackDepth) maxStackDepth = sp;
+          const hb = s.heap ? s.heap.length : 0;
+          if (hb > peakHeapBlocks) peakHeapBlocks = hb;
+
           let kind = null;
           if (s.mnemonic.startsWith('invokestatic')) kind = 'call';
           else if (s.mnemonic === 'return') kind = 'ret';
           else if (s.mnemonic.startsWith('new')) kind = 'alloc';
           else if (s.mnemonic.startsWith('invokenative')) kind = 'io';
-          if (kind) eventPositions.push({ i, kind });
+          if (kind) {
+            eventPositions.push({ i, kind });
+            presentEventKinds.add(kind);
+          }
         }
         const cyc = steps.length - 1;
-        waveformCaption.textContent = `Frame depth (max ${maxCallDepth}) · ${cyc} ${cyc === 1 ? 'cycle' : 'cycles'}`;
+        waveformCaption.textContent = `depth max ${maxCallDepth} · ${cyc} ${cyc === 1 ? 'cycle' : 'cycles'}`;
+        renderWaveformLegend();
+        renderMetrics(trace);
+      }
+
+      function renderWaveformLegend() {
+        const items = [{ label: 'depth', color: '#1d4ed8' }];
+        if (presentEventKinds.has('call')) items.push({ label: 'call', color: '#6d28d9' });
+        if (presentEventKinds.has('ret')) items.push({ label: 'ret', color: '#9f1239' });
+        if (presentEventKinds.has('alloc')) items.push({ label: 'alloc', color: '#15803d' });
+        if (presentEventKinds.has('io')) items.push({ label: 'io', color: '#0f766e' });
+        if (breakpoints.size > 0) items.push({ label: 'bp', color: '#dc2626' });
+        waveformLegend.innerHTML = items
+          .map(it => `<span class="wf-leg-item"><i class="wf-dot" style="background:${it.color};"></i>${it.label}</span>`)
+          .join('');
+      }
+
+      function renderOpcodeLegend(fn) {
+        if (!fn || !fn.instructions) { opcodeLegend.innerHTML = ''; return; }
+        const present = new Set();
+        fn.instructions.forEach((ins) => present.add(getOpcodeClass(ins.mnemonic)));
+        const order = ['load', 'arith', 'branch', 'call', 'heap', 'return', 'stack'];
+        opcodeLegend.innerHTML = order
+          .filter(c => present.has(c))
+          .map(c => `<span class="leg-item"><i class="leg-swatch" style="background:${CLASS_META[c].color};"></i>${CLASS_META[c].label}</span>`)
+          .join('');
+      }
+
+      function renderMetrics(trace) {
+        if (!trace) { metricsGrid.innerHTML = ''; return; }
+        metricsRuntime.textContent = trace.runtime || 'imported';
+        const cycles = trace.steps ? Math.max(0, trace.steps.length - 1) : 0;
+        const fnCount = trace.functions ? trace.functions.length : 0;
+        const totalBytes = trace.functions ? trace.functions.reduce((a, f) => a + (f.code_length || 0), 0) : 0;
+        const retStr = trace.trap_error
+          ? 'trap'
+          : trace.truncated
+            ? 'capped'
+            : (trace.return_value !== null && trace.return_value !== undefined)
+              ? String(trace.return_value)
+              : '—';
+        const cells = [
+          ['Cycles', String(cycles)],
+          ['Return', retStr],
+          ['Max depth', String(maxCallDepth)],
+          ['Max stack', String(maxStackDepth)],
+          ['Peak heap', `${peakHeapBlocks} blk`],
+          ['Code', `${totalBytes} B / ${fnCount} fn`],
+        ];
+        metricsGrid.innerHTML = cells
+          .map(([k, v]) => `<div class="metric-cell"><span class="metric-k">${escapeHtml(k)}</span><span class="metric-v">${escapeHtml(v)}</span></div>`)
+          .join('');
       }
 
       function drawWaveform() {
         const rect = waveformCanvas.getBoundingClientRect();
         const w = Math.max(100, Math.floor(rect.width));
-        const h = Math.max(36, Math.floor(rect.height));
+        const h = Math.max(28, Math.floor(rect.height));
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         if (waveformCanvas.width !== w * dpr || waveformCanvas.height !== h * dpr) {
           waveformCanvas.width = w * dpr;
@@ -2466,13 +2499,12 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, w, h);
 
-        const laneH = 10;       // top event tick lane
-        const rulerH = 12;      // bottom cycle ruler strip
+        const laneH = 7;
+        const rulerH = 11;
         const plotTop = laneH + 1;
         const plotBot = h - rulerH;
-        const plotH = Math.max(10, plotBot - plotTop);
+        const plotH = Math.max(8, plotBot - plotTop);
 
-        // Event lane hairline separator
         ctx.fillStyle = '#eceff4';
         ctx.fillRect(0, 0, w, laneH);
         ctx.strokeStyle = '#d3dae5';
@@ -2482,20 +2514,12 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
         ctx.moveTo(0, plotBot + 0.5); ctx.lineTo(w, plotBot + 0.5);
         ctx.stroke();
 
-        // Subtle mid grid line
-        ctx.strokeStyle = 'rgba(184, 194, 209, 0.45)';
-        ctx.beginPath();
-        const midY = Math.round(plotTop + plotH / 2) + 0.5;
-        ctx.moveTo(0, midY); ctx.lineTo(w, midY);
-        ctx.stroke();
-
         if (!currentTrace || !currentTrace.steps || currentTrace.steps.length === 0) return;
         const steps = currentTrace.steps;
         const total = Math.max(1, steps.length - 1);
         const depthScale = Math.max(1, maxCallDepth);
         const curX = (currentStepIdx / total) * w;
 
-        // Flat stepped cobalt depth histogram (NO soft gradients!)
         const bins = Math.min(steps.length, Math.max(60, Math.floor(w / 2)));
         const binW = w / bins;
         for (let b = 0; b < bins; b++) {
@@ -2506,17 +2530,15 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
             const d = steps[j].call_stack ? steps[j].call_stack.length : 1;
             if (d > dMax) dMax = d;
           }
-          const barH = Math.max(2, Math.round((dMax / depthScale) * (plotH - 2)));
+          const barH = Math.max(2, Math.round((dMax / depthScale) * (plotH - 1)));
           const x = b * binW;
           const played = (x + binW * 0.5) <= curX;
           ctx.fillStyle = played ? '#2c5ee0' : '#c6d5f6';
           ctx.fillRect(x, plotBot - barH, Math.ceil(binW), barH);
-          // Crisp 1px top cap
           ctx.fillStyle = played ? '#1e3a8a' : '#7ea2ee';
           ctx.fillRect(x, plotBot - barH, Math.ceil(binW), 1.5);
         }
 
-        // Event ticks in dedicated top lane
         const evStride = eventPositions.length > 220 ? Math.ceil(eventPositions.length / 220) : 1;
         for (let k = 0; k < eventPositions.length; k += evStride) {
           const ev = eventPositions[k];
@@ -2524,12 +2546,11 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
           ctx.strokeStyle = ev.kind === 'call' ? '#6d28d9' : ev.kind === 'ret' ? '#9f1239' : ev.kind === 'alloc' ? '#15803d' : '#0f766e';
           ctx.lineWidth = 1.5;
           ctx.beginPath();
-          ctx.moveTo(x, 1);
-          ctx.lineTo(x, laneH - 1);
+          ctx.moveTo(x, 0.5);
+          ctx.lineTo(x, laneH - 0.5);
           ctx.stroke();
         }
 
-        // Breakpoint squares
         if (breakpoints.size > 0) {
           ctx.fillStyle = '#dc2626';
           for (let i = 0; i < steps.length; i++) {
@@ -2541,7 +2562,7 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
           }
         }
 
-        // Bottom cycle ruler ticks & labels
+        // Bottom cycle ruler ticks
         ctx.fillStyle = '#586477';
         ctx.font = '10px JetBrains Mono, Consolas, monospace';
         ctx.textBaseline = 'middle';
@@ -2554,7 +2575,7 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(x, plotBot);
-          ctx.lineTo(x, plotBot + 3);
+          ctx.lineTo(x, plotBot + 2.5);
           ctx.stroke();
           ctx.textAlign = t === 0 ? 'left' : t === tickCount ? 'right' : 'center';
           const lx = t === 0 ? 3 : t === tickCount ? w - 3 : x;
@@ -2606,18 +2627,15 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
         timelineTrack.addEventListener('pointerleave', () => { if (!scrubbing) timelineTooltip.style.display = 'none'; });
       })();
 
-      window.addEventListener('resize', () => {
-        drawWaveform();
-        const cur = callPanel.getBoundingClientRect().height;
-        if (cur > 0) applyCallPanelHeight(cur, false);
-      });
+      window.addEventListener('resize', () => { drawWaveform(); });
 
       // Breakpoints
       function bpKey(fnId, pc) { return `${fnId}:${pc}`; }
       function updateBpUi() {
         const count = breakpoints.size;
-        bpSummary.textContent = `bp: ${count}`;
+        bpSummary.textContent = `bp ${count}`;
         clearBpsBtn.style.display = count > 0 ? 'inline-block' : 'none';
+        renderWaveformLegend();
       }
       function toggleBreakpoint(fnId, pc) {
         const k = bpKey(fnId, pc);
@@ -2625,21 +2643,96 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
         else breakpoints.add(k);
         updateBpUi();
         renderBytecode();
+        renderSourcePane(currentTrace && currentTrace.steps[currentStepIdx]);
         drawWaveform();
       }
       clearBpsBtn.addEventListener('click', () => {
         breakpoints.clear();
         updateBpUi();
         renderBytecode();
+        renderSourcePane(currentTrace && currentTrace.steps[currentStepIdx]);
         drawWaveform();
       });
 
-      // Watch expressions
+      // Scroll inside own container only
+      function scrollIntoContainer(container, el) {
+        if (!container || !el) return;
+        const pad = 16;
+        const cTop = container.scrollTop;
+        const cBot = cTop + container.clientHeight;
+        const eTop = el.offsetTop;
+        const eBot = eTop + el.offsetHeight;
+        if (eTop < cTop + 4) container.scrollTop = Math.max(0, eTop - 8);
+        else if (eBot + pad > cBot) container.scrollTop = eBot + pad - container.clientHeight;
+      }
+
+      // Source pane synced with active (fn_id, pc)
+      function getLineToFirstPcMap() {
+        const map = new Map();
+        if (!currentTrace || !Array.isArray(currentTrace.source_map)) return map;
+        currentTrace.source_map.forEach((fnMap, fnId) => {
+          if (!fnMap) return;
+          Object.keys(fnMap).forEach((pcStr) => {
+            const ln = fnMap[pcStr];
+            const pc = parseInt(pcStr, 10);
+            if (!map.has(ln) || pc < map.get(ln).pc) {
+              map.set(ln, { fnId, pc });
+            }
+          });
+        });
+        return map;
+      }
+
+      function renderSourcePane(step) {
+        const hasSource = Boolean(currentSourceCode && currentSourceCode.length > 0 && currentSourceMode !== 'imported-json');
+        workspaceGrid.classList.toggle('no-source', !hasSource);
+        if (!hasSource) { sourceListing.innerHTML = ''; sourceLineMeta.textContent = '—'; return; }
+
+        const fnMap = currentTrace && Array.isArray(currentTrace.source_map) && step
+          ? currentTrace.source_map[step.fn_id]
+          : null;
+        const activeLine = (fnMap && step && fnMap[String(step.pc)]) ? Number(fnMap[String(step.pc)]) : null;
+        sourceLineMeta.textContent = activeLine ? `line ${activeLine}` : 'line —';
+
+        const lineToPc = getLineToFirstPcMap();
+        const lines = currentSourceCode.replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n');
+        sourceListing.innerHTML = '';
+        let activeRowEl = null;
+
+        lines.forEach((txt, idx) => {
+          const ln = idx + 1;
+          const isActive = activeLine === ln;
+          const mapped = lineToPc.get(ln);
+          const hasBp = mapped ? breakpoints.has(bpKey(mapped.fnId, mapped.pc)) : false;
+          const isComment = /^\s*\/\//.test(txt);
+
+          const row = document.createElement('div');
+          row.className = `src-row ${isActive ? 'active' : ''} ${hasBp ? 'has-bp' : ''} ${mapped ? 'mappable' : ''} ${isComment ? 'comment' : ''}`;
+          if (mapped) {
+            row.title = `Click to toggle breakpoint at ${getFnDisplayName(mapped.fnId)}:${formatHexPc(mapped.pc)}`;
+            row.addEventListener('click', () => toggleBreakpoint(mapped.fnId, mapped.pc));
+          }
+          const lnSpan = document.createElement('span');
+          lnSpan.className = 'src-ln';
+          lnSpan.textContent = String(ln);
+          const codeSpan = document.createElement('span');
+          codeSpan.className = 'src-code';
+          codeSpan.textContent = txt.length ? txt : ' ';
+          row.appendChild(lnSpan);
+          row.appendChild(codeSpan);
+          sourceListing.appendChild(row);
+          if (isActive) activeRowEl = row;
+        });
+
+        if (activeRowEl) requestAnimationFrame(() => scrollIntoContainer(sourceListing, activeRowEl));
+      }
+
+      // Watch expressions (NO value truncation!)
       function renderWatches(step, prevStep) {
-        watchCountLabel.textContent = `${watchExprs.length} ${watchExprs.length === 1 ? 'expr' : 'exprs'}`;
+        watchCountLabel.textContent = String(watchExprs.length);
         watchList.innerHTML = '';
         if (watchExprs.length === 0) {
-          watchList.innerHTML = '<div class="null-state">Add an expression to track across cycles.</div>';
+          watchList.innerHTML = '<div class="null-state">No expressions.</div>';
           return;
         }
         watchExprs.forEach((expr, idx) => {
@@ -2653,9 +2746,9 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
           const row = document.createElement('div');
           row.className = `watch-row ${changed ? 'watch-changed anim-flash-add' : ''}`;
           row.innerHTML = `
-            <span class="watch-expr" title="${escapeHtml(expr)}">${escapeHtml(expr)}</span>
-            <span style="display:flex;align-items:center;gap:4px;">
-              <span class="watch-val ${res.ok ? '' : 'err'}" title="${escapeHtml(curStr)}">${escapeHtml(curStr)}</span>
+            <span class="watch-expr">${escapeHtml(expr)}</span>
+            <span class="watch-val-wrap">
+              <span class="watch-val ${res.ok ? '' : 'err'}">${escapeHtml(curStr)}</span>
               <button type="button" class="watch-del" aria-label="Remove watch ${escapeHtml(expr)}">&times;</button>
             </span>
           `;
@@ -2682,18 +2775,6 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
           renderWatches(currentTrace && currentTrace.steps[currentStepIdx], null);
         });
       });
-
-      // Scroll inside own container with generous bottom clearance so rows never cut off
-      function scrollIntoContainer(container, el) {
-        if (!container || !el) return;
-        const pad = 22;
-        const cTop = container.scrollTop;
-        const cBot = cTop + container.clientHeight;
-        const eTop = el.offsetTop;
-        const eBot = eTop + el.offsetHeight;
-        if (eTop < cTop + 6) container.scrollTop = Math.max(0, eTop - 10);
-        else if (eBot + pad > cBot) container.scrollTop = eBot + pad - container.clientHeight;
-      }
 
       // Cross-highlight symbolic pointers
       function baseHeapAddr(addr) {
@@ -2748,9 +2829,10 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
         if (!fn) return;
 
         currentFnLabel.textContent = getFnSignature(fn.id);
-        fnMetaArgs.textContent = `args: ${fn.num_args}`;
-        fnMetaVars.textContent = `locals: ${fn.num_vars}`;
-        fnMetaCodeLen.textContent = `size: ${fn.code_length} B`;
+        fnMetaArgs.textContent = `args ${fn.num_args}`;
+        fnMetaVars.textContent = `locals ${fn.num_vars}`;
+        fnMetaCodeLen.textContent = `${fn.code_length} B`;
+        renderOpcodeLegend(fn);
 
         const step = (currentTrace.steps && currentTrace.steps[currentStepIdx]) || null;
         const isCurrentFn = Boolean(step && step.fn_id === activeTabFnId);
@@ -2763,7 +2845,6 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
           const opWord = spaceIdx >= 0 ? ins.mnemonic.slice(0, spaceIdx) : ins.mnemonic;
           const operands = spaceIdx >= 0 ? ins.mnemonic.slice(spaceIdx + 1) : '';
 
-          // Enrich operands with resolved string/int/native labels inline!
           let displayOperands = operands;
           if (opWord === 'invokenative') displayOperands = resolveNativeLabel(operands);
           else if (opWord === 'aldc') {
@@ -2813,7 +2894,7 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
               tBtn.type = 'button';
               tBtn.className = 'asm-target-btn';
               tBtn.textContent = `→ ${getFnDisplayName(targetFnId)}`;
-              tBtn.title = `Inspect ${getFnDisplayName(targetFnId)} disassembly`;
+              tBtn.title = `Inspect ${getFnDisplayName(targetFnId)}`;
               tBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 activeTabFnId = targetFnId;
@@ -2895,7 +2976,7 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
         const maxStep = currentTrace.steps.length - 1;
         const isFinal = idx === maxStep;
 
-        // Instruction strip + honest pre-exec / trap / capped / exit tag
+        // Instruction strip
         const concept = getInstructionConcept(step.mnemonic, step, isFinal);
         mechanicsClass.textContent = CLASS_LABEL[concept.cls] || 'Op';
         mechanicsClass.className = `op-tag cls-${concept.cls}`;
@@ -2904,16 +2985,16 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
         mechanicsDesc.innerHTML = concept.desc;
 
         if (isFinal && currentTrace.trap_error) {
-          preexecTag.textContent = 'next op traps';
+          preexecTag.textContent = 'next instruction traps';
           preexecTag.className = 'preexec-tag is-trap';
         } else if (isFinal && currentTrace.truncated) {
-          preexecTag.textContent = 'stopped at cap';
-          preexecTag.className = 'preexec-tag';
+          preexecTag.textContent = 'stopped at step cap';
+          preexecTag.className = 'preexec-tag is-cap';
         } else if (isFinal && step.mnemonic === 'return' && (!step.call_stack || step.call_stack.length <= 1)) {
-          preexecTag.textContent = 'exit return (pre-exec)';
+          preexecTag.textContent = 'exit return · state before instruction';
           preexecTag.className = 'preexec-tag is-exit';
         } else {
-          preexecTag.textContent = 'pre-exec state';
+          preexecTag.textContent = 'state before instruction';
           preexecTag.className = 'preexec-tag';
         }
 
@@ -2922,8 +3003,9 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
           renderFunctionTabs();
         }
         renderBytecode();
+        renderSourcePane(step);
 
-        // Hero timeline scrubber
+        // Timeline scrubber
         const pct = maxStep > 0 ? (idx / maxStep) * 100 : 0;
         timelinePlayhead.style.left = `${pct}%`;
         timelineTrack.setAttribute('aria-valuenow', String(idx));
@@ -2931,7 +3013,7 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
         drawWaveform();
         updateUrlState();
 
-        // Status chip (mode disclosure stays permanently visible in #modeBadge!)
+        // Status chip
         if (statusOverride) {
           statusBadge.textContent = statusOverride.text;
           statusBadge.className = statusOverride.cls;
@@ -2942,7 +3024,7 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
           statusBadge.textContent = 'Capped · no return';
           statusBadge.className = 'status-chip bp-hit';
         } else if (isFinal && currentTrace.return_value !== null && currentTrace.return_value !== undefined) {
-          statusBadge.textContent = `Ready to exit · ret ${currentTrace.return_value}`;
+          statusBadge.textContent = `Exit · ret ${currentTrace.return_value}`;
           statusBadge.className = 'status-chip halted';
         } else if (isPlaying) {
           statusBadge.textContent = `Playing · ${getFnDisplayName(step.fn_id)}`;
@@ -2952,7 +3034,7 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
           statusBadge.className = 'status-chip';
         }
 
-        // Accurate boundary disabled states on transport & stepping controls
+        // Boundary controls
         const atStart = idx <= 0;
         const atEnd = idx >= maxStep;
         const curDepth = step.call_stack ? step.call_stack.length : 1;
@@ -2963,51 +3045,13 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
         btnStepInto.disabled = atEnd;
         btnStepOver.disabled = atEnd;
         btnStepOut.disabled = atEnd || curDepth <= 1;
+        updatePlayButtonState();
 
-        // 02 Operand Stack (flat physical plates)
-        operandStack.innerHTML = '';
-        if (step.stack && step.stack.length > 0) {
-          const prevLen = prevStep && prevStep.stack ? prevStep.stack.length : 0;
-          const grew = prevStep ? step.stack.length > prevLen : false;
-          const shrank = prevStep ? step.stack.length < prevLen : false;
-          for (let sIdx = step.stack.length - 1; sIdx >= 0; sIdx--) {
-            const item = step.stack[sIdx];
-            const isTop = sIdx === step.stack.length - 1;
-            const plate = document.createElement('div');
-            let anim = '';
-            if (isTop && grew) anim = isBackward ? 'anim-push-bwd' : 'anim-push-fwd';
-            else if (isTop && shrank) anim = 'anim-flash-rem';
-            plate.className = `stack-plate ${isTop ? 'top-plate' : ''} ${anim}`;
-            if (item.type === 'ptr') {
-              plate.setAttribute('data-addr', item.addr);
-              plate.addEventListener('mouseenter', () => highlightAddress(item.addr));
-              plate.addEventListener('mouseleave', unhighlightAddress);
-            }
-            const valText = item.type === 'int' ? String(item.val) : formatPtrDisplay(item.addr);
-            plate.innerHTML = `
-              <div class="stack-plate-left">
-                <span class="stack-idx">[${sIdx}]</span>
-                <span class="stack-val-text" title="${escapeHtml(valText)}">${escapeHtml(valText)}</span>
-              </div>
-              <div class="stack-plate-right">
-                ${isTop ? '<span class="top-badge">TOP</span>' : ''}
-                <span class="type-tag type-${escapeHtml(item.type || 'int')}">${escapeHtml(item.type || 'int')}</span>
-              </div>
-            `;
-            operandStack.appendChild(plate);
-          }
-          operandStack.scrollTop = 0;
-          stackSizeLabel.textContent = `${step.stack.length} ${step.stack.length === 1 ? 'item' : 'items'}`;
-        } else {
-          operandStack.innerHTML = '<div class="stack-empty-slot"><span>Empty operand tray</span><span>sp = 0</span></div>';
-          stackSizeLabel.textContent = '0 items';
-        }
-
-        // 03 Call Stack (nested brackets)
+        // Call Stack (nested brackets, fills height)
         callStack.innerHTML = '';
         if (step.call_stack) {
           const depth = step.call_stack.length;
-          callDepthLabel.textContent = `depth: ${depth}`;
+          callDepthLabel.textContent = `depth ${depth}`;
           const prevDepth = prevStep && prevStep.call_stack ? prevStep.call_stack.length : depth;
           const prevTop = prevStep && prevStep.call_stack && prevStep.call_stack.length > 0
             ? prevStep.call_stack[prevStep.call_stack.length - 1]
@@ -3024,7 +3068,7 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
             const anim = (isTop && depth > prevDepth) ? (isBackward ? 'anim-push-bwd' : 'anim-push-fwd') : '';
             card.className = `frame-bracket-card ${isTop ? 'active-frame' : ''} ${anim}`;
 
-            let localsHtml = '<div class="locals-empty">No locals</div>';
+            let localsHtml = '<div class="locals-empty">no locals</div>';
             if (frame.locals && frame.locals.length > 0) {
               let rows = '';
               frame.locals.forEach((v, vIdx) => {
@@ -3063,10 +3107,52 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
           });
         }
 
-        // 04 Dynamic Heap
+        // Compact Bottom Operand Stack (sized tightly to current / max depth)
+        operandStack.innerHTML = '';
+        const spNow = step.stack ? step.stack.length : 0;
+        stackSizeLabel.textContent = `${spNow} / max ${maxStackDepth}`;
+        if (spNow > 0) {
+          operandPanel.classList.remove('collapsed');
+          const prevLen = prevStep && prevStep.stack ? prevStep.stack.length : 0;
+          const grew = prevStep ? spNow > prevLen : false;
+          const shrank = prevStep ? spNow < prevLen : false;
+          for (let sIdx = spNow - 1; sIdx >= 0; sIdx--) {
+            const item = step.stack[sIdx];
+            const isTop = sIdx === spNow - 1;
+            const plate = document.createElement('div');
+            let anim = '';
+            if (isTop && grew) anim = isBackward ? 'anim-push-bwd' : 'anim-push-fwd';
+            else if (isTop && shrank) anim = 'anim-flash-rem';
+            plate.className = `stack-plate ${isTop ? 'top-plate' : ''} ${anim}`;
+            if (item.type === 'ptr') {
+              plate.setAttribute('data-addr', item.addr);
+              plate.addEventListener('mouseenter', () => highlightAddress(item.addr));
+              plate.addEventListener('mouseleave', unhighlightAddress);
+            }
+            const valText = item.type === 'int' ? String(item.val) : formatPtrDisplay(item.addr);
+            plate.innerHTML = `
+              <div class="stack-plate-left">
+                <span class="stack-idx">[${sIdx}]</span>
+                <span class="stack-val-text">${escapeHtml(valText)}</span>
+              </div>
+              <div class="stack-plate-right">
+                ${isTop ? '<span class="top-badge">TOP</span>' : ''}
+                <span class="type-tag type-${escapeHtml(item.type || 'int')}">${escapeHtml(item.type || 'int')}</span>
+              </div>
+            `;
+            operandStack.appendChild(plate);
+          }
+          operandStack.scrollTop = 0;
+        } else {
+          // Collapse cleanly to 32px header strip when empty!
+          operandPanel.classList.add('collapsed');
+        }
+
+        // Dynamic Heap (32px strip when empty, auto-expands on allocation)
         heapContainer.innerHTML = '';
         if (step.heap && step.heap.length > 0) {
           heapPanel.classList.remove('collapsed');
+          heapPanel.classList.add('expanded');
           heapCountLabel.textContent = `${step.heap.length} ${step.heap.length === 1 ? 'block' : 'blocks'}`;
           const mutated = step.mnemonic.startsWith('new') || step.mnemonic.startsWith('imstore') || step.mnemonic.startsWith('amstore');
           step.heap.forEach((obj) => {
@@ -3083,7 +3169,7 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
               ).join('');
               bodyHtml = `<div class="heap-slots">${cells}</div>`;
             } else {
-              bodyHtml = `<div style="font-size: var(--text-2xs); color: var(--text-muted);">Struct (${escapeHtml(obj.size)} B)</div>`;
+              bodyHtml = `<div style="color: var(--text-muted);">Struct (${escapeHtml(obj.size)} B)</div>`;
             }
             card.innerHTML = `
               <div class="heap-card-meta">
@@ -3096,14 +3182,14 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
           });
         } else {
           heapPanel.classList.add('collapsed');
+          heapPanel.classList.remove('expanded');
           heapCountLabel.textContent = '0 blocks';
-          heapContainer.innerHTML = '<div class="null-state">No heap allocations</div>';
         }
 
-        // 05 Watch
+        // Watch
         renderWatches(step, prevStep);
 
-        // 06 Host Stdout
+        // Stdout (32px strip when empty)
         const outText = step.stdout || '';
         consoleOutput.textContent = outText;
         stdoutStatusLabel.textContent = outText.length > 0 ? `${outText.length} chars` : 'empty';
@@ -3115,8 +3201,7 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
         if (!currentTrace || isPlaying) return;
         if (currentStepIdx >= currentTrace.steps.length - 1) renderStep(0);
         isPlaying = true;
-        playLabel.textContent = 'Pause';
-        playIcon.innerHTML = PAUSE_SVG;
+        updatePlayButtonState();
 
         const speed = parseInt(speedSelect.value, 10);
         playInterval = setInterval(() => {
@@ -3140,9 +3225,8 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
       }
       function pause() {
         isPlaying = false;
-        playLabel.textContent = 'Play';
-        playIcon.innerHTML = PLAY_SVG;
         if (playInterval) { clearInterval(playInterval); playInterval = null; }
+        updatePlayButtonState();
       }
       function stepOver() {
         pause();
@@ -3206,13 +3290,35 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
         specModal.style.display = 'none';
       }
 
-      // Modal 1: C0 Source Editor (with Cancel button!)
+      // Editor line-number gutter + error line highlighting
+      function renderEditorGutter() {
+        const count = Math.max(1, (c0EditorArea.value || '').split('\n').length);
+        let html = '';
+        for (let i = 1; i <= count; i++) {
+          const isErr = editorErrorLine === i;
+          html += `<div class="ed-ln${isErr ? ' err-line' : ''}">${i}</div>`;
+        }
+        editorGutter.innerHTML = html;
+        editorGutter.scrollTop = c0EditorArea.scrollTop;
+      }
+      function scrollEditorToLine(ln) {
+        const lineHeight = 18; // 12px * 1.5
+        const target = Math.max(0, (ln - 3) * lineHeight);
+        c0EditorArea.scrollTop = target;
+        editorGutter.scrollTop = target;
+      }
+      c0EditorArea.addEventListener('input', () => { editorErrorLine = null; renderEditorGutter(); });
+      c0EditorArea.addEventListener('scroll', () => { editorGutter.scrollTop = c0EditorArea.scrollTop; });
+
+      // Modal 1: C0 Subset Editor
       editorBtn.addEventListener('click', () => {
         pause();
         c0EditorArea.value = currentSourceCode || (PROGRAMS[currentProgramKey] ? PROGRAMS[currentProgramKey].source : '');
         snippetSelect.value = 'current';
+        editorErrorLine = null;
         compileFeedback.innerHTML = '';
         editorModal.style.display = 'flex';
+        renderEditorGutter();
       });
       closeEditorBtn.addEventListener('click', () => { editorModal.style.display = 'none'; });
       cancelEditorBtn.addEventListener('click', () => { editorModal.style.display = 'none'; });
@@ -3221,13 +3327,16 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
         const val = snippetSelect.value;
         if (val === 'current') c0EditorArea.value = currentSourceCode || PROGRAMS[currentProgramKey].source;
         else if (SNIPPETS[val]) c0EditorArea.value = SNIPPETS[val];
+        editorErrorLine = null;
         compileFeedback.innerHTML = '';
+        renderEditorGutter();
       });
       compileRunBtn.addEventListener('click', () => {
         const src = c0EditorArea.value;
         try {
           const compiled = VM.compileC0(src);
-          const trace = VM.executeBC0(compiled.bc0, { trace: true, fnNames: compiled.fnNames });
+          const trace = VM.executeBC0(compiled.bc0, { trace: true, fnNames: compiled.fnNames, sourceMaps: compiled.sourceMaps || null });
+          editorErrorLine = null;
           currentSourceMode = 'custom-c0';
           currentSourceCode = src;
           lastClampMessage = '';
@@ -3235,7 +3344,12 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
           loadTraceData(trace, 0);
           editorModal.style.display = 'none';
         } catch (err) {
-          compileFeedback.innerHTML = `<div class="error-list">Compile error: ${escapeHtml(err.message || String(err))}</div>`;
+          const msg = err.message || String(err);
+          const m = msg.match(/Line\s+(\d+)/i);
+          editorErrorLine = m ? parseInt(m[1], 10) : null;
+          renderEditorGutter();
+          if (editorErrorLine) scrollEditorToLine(editorErrorLine);
+          compileFeedback.innerHTML = `<div class="error-list">Compile error: ${escapeHtml(msg)}</div>`;
         }
       });
 
@@ -3330,6 +3444,7 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
           return;
         }
         currentSourceMode = 'imported-json';
+        currentSourceCode = '';
         lastClampMessage = '';
         renderProgramInputs(currentProgramKey, null);
         loadTraceData(res.trace, 0);
@@ -3387,7 +3502,7 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
       });
       loadPastedJsonBtn.addEventListener('click', () => processImportedText(importJsonArea.value, 'pasted JSON'));
 
-      // Modal 3: Spec & Live Benchmark
+      // Modal 3: Spec & Live Benchmark (median first!)
       function detectBrowserLabel() {
         const ua = navigator.userAgent || '';
         const br = ua.includes('Edg/') ? 'Edge' : ua.includes('Chrome/') ? 'Chrome' : ua.includes('Firefox/') ? 'Firefox' : ua.includes('Safari/') ? 'Safari' : 'Browser';
@@ -3411,7 +3526,7 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
       runBenchBtn.addEventListener('click', () => {
         const iters = parseInt(benchIters.value, 10);
         runBenchBtn.disabled = true;
-        benchResultArea.textContent = 'Running 2 warmups + 5 timed iterations inside JS C0VM...';
+        benchResultArea.textContent = 'Running 2 warmups + 5 timed runs inside JS C0VM...';
         requestAnimationFrame(() => {
           setTimeout(() => {
             try {
@@ -3428,16 +3543,18 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
               }
               samples.sort((a, b) => a - b);
               const medMs = samples[2];
-              const mips = (ops / (medMs / 1000)) / 1e6;
+              const minMs = samples[0];
+              const maxMs = samples[samples.length - 1];
+              const medMips = (ops / (medMs / 1000)) / 1e6;
               benchResultArea.innerHTML = `
                 <div class="bench-result-grid">
-                  <div class="bench-stat"><div class="bench-stat-val">${mips.toFixed(1)} MIPS</div><div class="bench-stat-lbl">Median throughput</div></div>
                   <div class="bench-stat"><div class="bench-stat-val">${medMs.toFixed(2)} ms</div><div class="bench-stat-lbl">Median time (5 runs)</div></div>
+                  <div class="bench-stat"><div class="bench-stat-val">${medMips.toFixed(1)} MIPS</div><div class="bench-stat-lbl">Median throughput</div></div>
+                  <div class="bench-stat"><div class="bench-stat-val">${minMs.toFixed(2)}–${maxMs.toFixed(2)} ms</div><div class="bench-stat-lbl">Range (min–max)</div></div>
                   <div class="bench-stat"><div class="bench-stat-val">${ops.toLocaleString()}</div><div class="bench-stat-lbl">Bytecode ops</div></div>
-                  <div class="bench-stat"><div class="bench-stat-val">${retVal}</div><div class="bench-stat-lbl">Int32 sum result</div></div>
                 </div>
-                <div style="margin-top: 6px; font-family: var(--font-mono); font-size: 10px; color: var(--text-muted);">
-                  Measured live on ${escapeHtml(detectBrowserLabel())} · sum_loop(${iters.toLocaleString()}) · runs: [${samples.map(s => s.toFixed(2)).join(', ')}] ms
+                <div style="margin-top: 6px; font-family: var(--font-mono); color: var(--text-muted);">
+                  Live ${escapeHtml(detectBrowserLabel())} · sum_loop(${iters.toLocaleString()}) = ${retVal} · runs: [${samples.map(s => s.toFixed(2)).join(', ')}] ms
                 </div>
               `;
             } finally {
@@ -3454,7 +3571,6 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
         if (modalOpen) return;
         const tag = e.target.tagName;
         if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || e.target.isContentEditable) return;
-        if (e.target === stackSplitter && ['ArrowUp', 'ArrowDown', 'Home'].includes(e.key)) return;
 
         if (e.code === 'Space') { e.preventDefault(); if (isPlaying) pause(); else play(); }
         else if (e.code === 'ArrowRight') { e.preventDefault(); if (!btnNext.disabled) btnNext.click(); }
@@ -3467,7 +3583,7 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
         else if (e.code === 'KeyU' || (e.key === 'F11' && e.shiftKey)) { e.preventDefault(); if (!btnStepOut.disabled) stepOut(); }
       });
 
-      // Initial load (supports ?program=&step= AND shared custom #src=...!)
+      // Initial load (?program=&step= and shared custom #src=...)
       window.addEventListener('DOMContentLoaded', () => {
         let progKey = 'factorial';
         let initialStep = 0;
@@ -3484,7 +3600,7 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
             const src = base64UrlDecode(hash.slice(5));
             if (src) {
               const compiled = VM.compileC0(src);
-              const trace = VM.executeBC0(compiled.bc0, { trace: true, fnNames: compiled.fnNames });
+              const trace = VM.executeBC0(compiled.bc0, { trace: true, fnNames: compiled.fnNames, sourceMaps: compiled.sourceMaps || null });
               currentSourceMode = 'custom-c0';
               currentSourceCode = src;
               renderProgramInputs(currentProgramKey, null);

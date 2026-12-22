@@ -450,6 +450,7 @@
     const maxTraceSteps = opts.maxTraceSteps || DEFAULT_MAX_TRACE_STEPS;
     const maxCycles = opts.maxCycles || (trace ? maxTraceSteps * 2 : 50000000);
     const fnNames = opts.fnNames || null;
+    const sourceMaps = opts.sourceMaps || null;
 
     if (!bc0 || !bc0.functions || bc0.functions.length === 0) {
       throw new Error('no functions in bytecode file');
@@ -1173,6 +1174,7 @@
                 native_table: nativeTableMeta,
                 string_table: stringTableMeta,
                 int_table: intTableMeta,
+                source_map: sourceMaps,
               };
             }
             fr = callStack[callStack.length - 1];
@@ -1207,6 +1209,7 @@
       native_table: nativeTableMeta,
       string_table: stringTableMeta,
       int_table: intTableMeta,
+      source_map: sourceMaps,
     };
   }
 
@@ -1442,6 +1445,8 @@
 
     function compileFunction(fname, params, bodyStart) {
       const code = [];
+      const sourceMap = {};
+      let curLine = tokens[bodyStart] ? tokens[bodyStart].line : 1;
       const locals = new Map();
       let numVars = 0;
 
@@ -1458,7 +1463,10 @@
 
       params.forEach(declare);
 
-      function emit(...bs) { for (let k = 0; k < bs.length; k++) code.push(bs[k] & 0xFF); }
+      function emit(...bs) {
+        if (bs.length > 0 && curLine > 0) sourceMap[code.length] = curLine;
+        for (let k = 0; k < bs.length; k++) code.push(bs[k] & 0xFF);
+      }
       function emitInt(v) {
         const iv = v | 0;
         if (iv >= -128 && iv <= 127) emit(OP.BIPUSH, iv & 0xFF);
@@ -1503,6 +1511,7 @@
 
       function compileStmt() {
         const t = tokens[pos];
+        curLine = t.line;
         if (isTypeStart(t)) {
           pos++;
           if (tokens[pos].val === '[' && tokens[pos + 1] && tokens[pos + 1].val === ']') pos += 2;
@@ -1512,6 +1521,7 @@
           if (tokens[pos].val === '=') {
             pos++;
             compileExpr();
+            curLine = t.line;
             emit(OP.VSTORE, slot);
           }
           expect(';');
@@ -1523,9 +1533,11 @@
           emit(OP.VLOAD, slot);
           compileExpr();
           expect(']');
+          curLine = t.line;
           emit(OP.AADDS);
           expect('=');
           compileExpr();
+          curLine = t.line;
           emit(OP.IMSTORE);
           expect(';');
           return;
@@ -1534,6 +1546,7 @@
           const slot = local(t.val, t.line);
           pos += 2;
           compileExpr();
+          curLine = t.line;
           emit(OP.VSTORE, slot);
           expect(';');
           return;
@@ -1548,6 +1561,7 @@
           pos += 2;
           emit(OP.VLOAD, slot);
           compileExpr();
+          curLine = t.line;
           emit(bop);
           emit(OP.VSTORE, slot);
           expect(';');
@@ -1556,8 +1570,9 @@
         if (t.kind === 'RETURN') {
           pos++;
           if (tokens[pos].val !== ';') compileExpr();
-          else emitInt(0);
+          else { curLine = t.line; emitInt(0); }
           expect(';');
+          curLine = t.line;
           emit(OP.RETURN);
           return;
         }
@@ -1566,10 +1581,13 @@
           expect('(');
           compileExpr();
           expect(')');
+          curLine = t.line;
           const jFalse = emitJump(OP.IFEQ);
           compileBlock();
           if (tokens[pos].kind === 'ELSE') {
+            const elseLine = tokens[pos].line;
             pos++;
+            curLine = elseLine;
             const jEnd = emitJump(OP.GOTO);
             patchJump(jFalse);
             if (tokens[pos].kind === 'IF') compileStmt();
@@ -1586,8 +1604,10 @@
           const loopTop = code.length;
           compileExpr();
           expect(')');
+          curLine = t.line;
           const jOut = emitJump(OP.IFEQ);
           compileBlock();
+          curLine = t.line;
           emitGoto(loopTop);
           patchJump(jOut);
           return;
@@ -1601,6 +1621,7 @@
           let jOut = null;
           if (tokens[pos].val !== ';') {
             compileExpr();
+            curLine = t.line;
             jOut = emitJump(OP.IFEQ);
           }
           expect(';');
@@ -1624,12 +1645,14 @@
             tokens[updEnd] = savedTok;
             pos = savedPos;
           }
+          curLine = t.line;
           emitGoto(loopTop);
           if (jOut !== null) patchJump(jOut);
           return;
         }
         if (t.val === '{') { compileBlock(); return; }
         compileExpr();
+        curLine = t.line;
         emit(OP.POP);
         expect(';');
       }
@@ -1638,7 +1661,9 @@
       function parseOr() {
         parseAnd();
         while (tokens[pos].val === '||') {
+          const opLine = tokens[pos].line;
           pos++;
+          curLine = opLine;
           emit(OP.DUP);
           const j = emitJump(OP.IFNE);
           emit(OP.POP);
@@ -1649,7 +1674,9 @@
       function parseAnd() {
         parseEq();
         while (tokens[pos].val === '&&') {
+          const opLine = tokens[pos].line;
           pos++;
+          curLine = opLine;
           emit(OP.DUP);
           const j = emitJump(OP.IFEQ);
           emit(OP.POP);
@@ -1660,8 +1687,10 @@
       function parseEq() {
         parseCmp();
         while (tokens[pos].val === '==' || tokens[pos].val === '!=') {
+          const opLine = tokens[pos].line;
           const op = tokens[pos++].val;
           parseCmp();
+          curLine = opLine;
           emit(OP.ISUB);
           const jt = emitJump(op === '==' ? OP.IFEQ : OP.IFNE);
           emitInt(0);
@@ -1675,8 +1704,10 @@
         parseBitOr();
         const cmpMap = { '<': OP.IF_ICMPGE, '<=': OP.IF_ICMPGT, '>': OP.IF_ICMPLE, '>=': OP.IF_ICMPLT };
         while (cmpMap[tokens[pos].val]) {
+          const opLine = tokens[pos].line;
           const op = tokens[pos++].val;
           parseBitOr();
+          curLine = opLine;
           const jf = emitJump(cmpMap[op]);
           emitInt(1);
           const je = emitJump(OP.GOTO);
@@ -1687,55 +1718,63 @@
       }
       function parseBitOr() {
         parseBitXor();
-        while (tokens[pos].val === '|') { pos++; parseBitXor(); emit(OP.IOR); }
+        while (tokens[pos].val === '|') { const l = tokens[pos].line; pos++; parseBitXor(); curLine = l; emit(OP.IOR); }
       }
       function parseBitXor() {
         parseBitAnd();
-        while (tokens[pos].val === '^') { pos++; parseBitAnd(); emit(OP.IXOR); }
+        while (tokens[pos].val === '^') { const l = tokens[pos].line; pos++; parseBitAnd(); curLine = l; emit(OP.IXOR); }
       }
       function parseBitAnd() {
         parseShift();
-        while (tokens[pos].val === '&') { pos++; parseShift(); emit(OP.IAND); }
+        while (tokens[pos].val === '&') { const l = tokens[pos].line; pos++; parseShift(); curLine = l; emit(OP.IAND); }
       }
       function parseShift() {
         parseAdd();
         while (tokens[pos].val === '<<' || tokens[pos].val === '>>') {
+          const l = tokens[pos].line;
           const op = tokens[pos++].val;
           parseAdd();
+          curLine = l;
           emit(op === '<<' ? OP.ISHL : OP.ISHR);
         }
       }
       function parseAdd() {
         parseMul();
         while (tokens[pos].val === '+' || tokens[pos].val === '-') {
+          const l = tokens[pos].line;
           const op = tokens[pos++].val;
           parseMul();
+          curLine = l;
           emit(op === '+' ? OP.IADD : OP.ISUB);
         }
       }
       function parseMul() {
         parseUnary();
         while (tokens[pos].val === '*' || tokens[pos].val === '/' || tokens[pos].val === '%') {
+          const l = tokens[pos].line;
           const op = tokens[pos++].val;
           parseUnary();
+          curLine = l;
           emit(op === '*' ? OP.IMUL : op === '/' ? OP.IDIV : OP.IREM);
         }
       }
       function parseUnary() {
         const t = tokens[pos];
-        if (t.val === '-') { pos++; parseUnary(); emit(OP.INEG); }
+        if (t.val === '-') { pos++; parseUnary(); curLine = t.line; emit(OP.INEG); }
         else if (t.val === '!') {
           pos++; parseUnary();
+          curLine = t.line;
           const jt = emitJump(OP.IFEQ);
           emitInt(0);
           const je = emitJump(OP.GOTO);
           patchJump(jt); emitInt(1); patchJump(je);
         } else if (t.val === '~') {
-          pos++; parseUnary(); emitInt(-1); emit(OP.IXOR);
+          pos++; parseUnary(); curLine = t.line; emitInt(-1); emit(OP.IXOR);
         } else parsePrimary();
       }
       function parsePrimary() {
         const t = tokens[pos];
+        curLine = t.line;
         if (t.kind === 'NUM') {
           pos++;
           const v = t.val.startsWith('0x') || t.val.startsWith('0X') ? parseInt(t.val, 16) : parseInt(t.val, 10);
@@ -1793,12 +1832,14 @@
               if (argc !== spec.args) {
                 throw new Error(`Line ${t.line}: '${name}' expects ${spec.args} arg(s), got ${argc}`);
               }
+              curLine = t.line;
               const ni = getOrAddNative(name);
               emit(OP.INVOKENATIVE, (ni >> 8) & 0xFF, ni & 0xFF);
             } else if (Object.prototype.hasOwnProperty.call(fnIndex, name)) {
               if (argc !== fnParams[name]) {
                 throw new Error(`Line ${t.line}: '${name}' expects ${fnParams[name]} arg(s), got ${argc}`);
               }
+              curLine = t.line;
               const fi = fnIndex[name];
               emit(OP.INVOKESTATIC, (fi >> 8) & 0xFF, fi & 0xFF);
             } else {
@@ -1807,12 +1848,15 @@
             return;
           }
           const slot = local(name, t.line);
+          curLine = t.line;
           emit(OP.VLOAD, slot);
           if (tokens[pos].val === '[') {
             pos++;
             compileExpr();
             expect(']');
-            emit(OP.AADDS, OP.IMLOAD);
+            curLine = t.line;
+            emit(OP.AADDS);
+            emit(OP.IMLOAD);
           }
           return;
         }
@@ -1829,6 +1873,7 @@
         numArgs: params.length,
         numVars,
         code: new Uint8Array(code),
+        sourceMap,
         endPos: pos,
       };
     }
@@ -1889,6 +1934,7 @@
       bytes: out,
       bc0: parseBC0(out),
       fnNames,
+      sourceMaps: orderedFns.map((f) => f.sourceMap),
       stats: {
         bytes: out.length,
         functions: orderedFns.length,
