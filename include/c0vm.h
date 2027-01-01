@@ -106,8 +106,9 @@ static inline c0_value c0_ptr(void *p) {
 struct frame {
     uint16_t  fn_id;    /* function_pool index */
     /* Bytecode and PC */
-    uint8_t  *P;   /* bytecode array (points into function_pool entry) */
-    uint16_t  pc;  /* program counter                                   */
+    uint8_t  *P;        /* bytecode array (points into function_pool entry) */
+    uint16_t  pc;       /* program counter                                  */
+    uint16_t  code_len; /* bytecode length in bytes (for fetch bounds check)*/
 
     /* Local variables (includes arguments at low indices) */
     c0_value *V;   /* heap-allocated array of num_vars entries          */
@@ -146,6 +147,15 @@ bc0_file *read_bc0_file(const char *path);
 
 /* Free all memory owned by a bc0_file */
 void free_bc0_file(bc0_file *bcf);
+
+/* Clean up any partially opened reader state after a longjmp abort */
+void bc0_reader_cleanup(void);
+
+/* Allocate and track a C0 heap array with c0_array layout */
+c0_array *c0_alloc_array(int32_t count, int32_t elt_size);
+
+/* Free active frames, tracked heap blocks, trace file, and native stdout buffer */
+void c0vm_cleanup(void);
 
 /* Execute the bytecode; returns the integer result of _c0_main() */
 int execute(bc0_file *bcf);

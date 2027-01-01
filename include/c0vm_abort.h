@@ -25,15 +25,17 @@ extern jmp_buf c0vm_error_buf;
  * c0_abort(fmt, ...) – print an error message and longjmp back to the
  * top-level handler.  The va-args work exactly like printf.
  */
-#define c0_abort(fmt, ...)                                                 \
+#define c0_abort(...)                                                      \
     do {                                                                   \
-        fprintf(stderr, "\nC0 VM runtime error: " fmt "\n", ##__VA_ARGS__);\
+        fprintf(stderr, "\nC0 VM runtime error: ");                        \
+        fprintf(stderr, __VA_ARGS__);                                      \
+        fputc('\n', stderr);                                               \
         longjmp(c0vm_error_buf, 1);                                        \
     } while (0)
 
 /* Convenience assertions */
-#define c0_assert(cond, fmt, ...)                                          \
-    do { if (!(cond)) c0_abort(fmt, ##__VA_ARGS__); } while (0)
+#define c0_assert(cond, ...)                                               \
+    do { if (!(cond)) c0_abort(__VA_ARGS__); } while (0)
 
 #define c0_check_null(p)                                                   \
     c0_assert((p) != NULL, "null pointer dereference")

@@ -67,6 +67,13 @@ void c0_trace_clear_stdout(void) {
     if (trace_out_buf) trace_out_buf[0] = '\0';
 }
 
+void c0_trace_free_stdout(void) {
+    free(trace_out_buf);
+    trace_out_buf = NULL;
+    trace_out_len = 0;
+    trace_out_cap = 0;
+}
+
 /* -----------------------------------------------------------------------
  * conio – console I/O
  * --------------------------------------------------------------------- */
@@ -205,6 +212,9 @@ c0_value c0_string_terminated(c0_value *args) {
     int32_t  lim = arg_int(args, 1);
     c0_check_null(p);
     c0_array *arr = (c0_array *)p;
+    c0_assert(arr->elt_size == 1, "string_terminated: expected char[]");
+    c0_check_null(arr->data);
+    if (lim <= 0) return c0_int(0);
     int32_t   n   = (lim < arr->count) ? lim : arr->count;
     char     *data = (char *)arr->data;
     for (int32_t i = 0; i < n; i++)
@@ -213,23 +223,22 @@ c0_value c0_string_terminated(c0_value *args) {
 }
 
 c0_value c0_string_to_chararray(c0_value *args) {
-    const char *s = arg_str(args, 0);
-    int32_t     n = (int32_t)strlen(s) + 1; /* include null terminator */
-    /* Allocate a c0_array of chars */
-    /* We reuse the same struct layout as c0_array */
-    void *mem = malloc(sizeof(int32_t) * 2 + (size_t)n);
-    if (!mem) c0_abort("string_to_chararray: out of memory");
-    int32_t *hdr = (int32_t *)mem;
-    hdr[0] = n;
-    hdr[1] = 1; /* elt_size = 1 byte */
-    memcpy(hdr + 2, s, (size_t)n);
-    return c0_ptr(mem);
+    const char *s    = arg_str(args, 0);
+    size_t      slen = strlen(s);
+    if (slen >= (size_t)INT32_MAX)
+        c0_abort("string_to_chararray: string too long");
+    int32_t   n   = (int32_t)(slen + 1); /* include null terminator */
+    c0_array *arr = c0_alloc_array(n, 1);
+    memcpy(arr->data, s, (size_t)n);
+    return c0_ptr((void *)arr);
 }
 
 c0_value c0_string_from_chararray(c0_value *args) {
     void    *p   = arg_ptr(args, 0);
     c0_check_null(p);
     c0_array *arr = (c0_array *)p;
+    c0_assert(arr->elt_size == 1, "string_from_chararray: expected char[]");
+    c0_check_null(arr->data);
     char     *data = (char *)arr->data;
     /* Find null terminator */
     int32_t i;

@@ -20,8 +20,23 @@
  * Internal read helpers
  * --------------------------------------------------------------------- */
 
+static FILE     *active_fp  = NULL;
+static bc0_file *active_bcf = NULL;
+
+void bc0_reader_cleanup(void) {
+    if (active_fp != NULL) {
+        fclose(active_fp);
+        active_fp = NULL;
+    }
+    if (active_bcf != NULL) {
+        free_bc0_file(active_bcf);
+        active_bcf = NULL;
+    }
+}
+
 static void die(const char *msg) {
     fprintf(stderr, "bc0 parse error: %s\n", msg);
+    bc0_reader_cleanup();
     longjmp(c0vm_error_buf, 1);
 }
 
@@ -79,18 +94,21 @@ static void *xcalloc(size_t n, size_t sz) {
  * --------------------------------------------------------------------- */
 
 bc0_file *read_bc0_file(const char *path) {
+    bc0_reader_cleanup();
+
     FILE *fp = fopen(path, "rb");
     if (fp == NULL) return NULL;
+    active_fp = fp;
 
     bc0_file *bcf = (bc0_file *)xcalloc(1, sizeof(bc0_file));
+    active_bcf = bcf;
 
     /* --- Magic number --- */
     uint32_t magic = read_u32(fp);
     bcf->magic = magic;
     if (magic != 0xC0C0FFEE) {
-        fclose(fp);
-        free(bcf);
         fprintf(stderr, "bc0 parse error: bad magic number 0x%08X\n", magic);
+        bc0_reader_cleanup();
         return NULL;
     }
 
@@ -117,14 +135,16 @@ bc0_file *read_bc0_file(const char *path) {
     bcf->function_count = read_u16(fp);
     if (bcf->function_count > 0) {
         bcf->function_pool =
-            (function_info *)xmalloc(bcf->function_count * sizeof(function_info));
+            (function_info *)xcalloc(bcf->function_count, sizeof(function_info));
         for (uint16_t i = 0; i < bcf->function_count; i++) {
             function_info *f = &bcf->function_pool[i];
             f->num_args    = read_u16(fp);
             f->num_vars    = read_u16(fp);
             f->code_length = read_u16(fp);
-            f->code = (uint8_t *)xmalloc(f->code_length);
-            read_bytes(fp, f->code, f->code_length);
+            if (f->code_length > 0) {
+                f->code = (uint8_t *)xmalloc(f->code_length);
+                read_bytes(fp, f->code, f->code_length);
+            }
         }
     }
 
@@ -140,6 +160,8 @@ bc0_file *read_bc0_file(const char *path) {
     }
 
     fclose(fp);
+    active_fp  = NULL;
+    active_bcf = NULL;
     return bcf;
 }
 
@@ -153,9 +175,11 @@ void free_bc0_file(bc0_file *bcf) {
     free(bcf->int_pool);
     free(bcf->string_pool);
 
-    for (uint16_t i = 0; i < bcf->function_count; i++)
-        free(bcf->function_pool[i].code);
-    free(bcf->function_pool);
+    if (bcf->function_pool != NULL) {
+        for (uint16_t i = 0; i < bcf->function_count; i++)
+            free(bcf->function_pool[i].code);
+        free(bcf->function_pool);
+    }
 
     free(bcf->native_pool);
     free(bcf);

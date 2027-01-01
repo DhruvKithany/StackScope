@@ -67,6 +67,11 @@ typedef struct ext_ptr_entry {
 static ext_ptr_entry *ext_ptrs = NULL;
 static uint32_t       next_ext_id = 1;
 
+static frame    *active_call_stack[MAX_CALL_DEPTH];
+static int       active_call_depth = 0;
+static FILE     *active_trace_file = NULL;
+static c0_value *active_tmp_args   = NULL;
+
 static void track_heap_alloc(heap_kind kind, void *ptr, void *data, int32_t size, int32_t elt_size) {
     heap_block *b = (heap_block *)malloc(sizeof(heap_block));
     if (!b) return;
@@ -89,6 +94,12 @@ static void clear_heap_tracker(void) {
     heap_block *b = global_heap;
     while (b) {
         heap_block *next = b->next;
+        if (b->kind == HEAP_ARRAY) {
+            free(b->data);
+            free(b->ptr);
+        } else {
+            free(b->ptr);
+        }
         free(b);
         b = next;
     }
@@ -104,6 +115,23 @@ static void clear_heap_tracker(void) {
     }
     ext_ptrs = NULL;
     next_ext_id = 1;
+}
+
+static void check_struct_field_bounds(const void *ptr, uint16_t off,
+                                      size_t access_size, const char *opname) {
+    const heap_block *b = global_heap;
+    while (b) {
+        if (b->kind == HEAP_STRUCT && b->ptr == ptr) {
+            if (b->size < 0 || access_size > (size_t)b->size ||
+                (size_t)off > (size_t)b->size - access_size) {
+                c0_abort("%s: field offset %u (size %lu) out of bounds for struct of size %d",
+                         opname, (unsigned)off, (unsigned long)access_size, (int)b->size);
+            }
+            return;
+        }
+        b = b->next;
+    }
+    c0_abort("%s: pointer is not a tracked struct allocation", opname);
 }
 
 static void format_symbolic_ptr(char *buf, size_t sz, const void *p, const bc0_file *bcf) {
@@ -174,9 +202,10 @@ static void format_symbolic_ptr(char *buf, size_t sz, const void *p, const bc0_f
  * --------------------------------------------------------------------- */
 static frame *make_frame(uint16_t fn_id, const function_info *f, c0_value *args) {
     frame *fr = (frame *)xmalloc(sizeof(frame));
-    fr->fn_id = fn_id;
-    fr->P     = f->code;
-    fr->pc    = 0;
+    fr->fn_id    = fn_id;
+    fr->P        = f->code;
+    fr->pc       = 0;
+    fr->code_len = f->code_length;
 
     uint16_t alloc_nv = f->num_vars > 0 ? f->num_vars : 1;
     fr->num_vars = f->num_vars;
@@ -201,6 +230,25 @@ static void free_frame(frame *fr) {
     free(fr->V);
     free(fr->S);
     free(fr);
+}
+
+void c0vm_cleanup(void) {
+    free(active_tmp_args);
+    active_tmp_args = NULL;
+
+    for (int i = active_call_depth - 1; i >= 0; i--) {
+        free_frame(active_call_stack[i]);
+        active_call_stack[i] = NULL;
+    }
+    active_call_depth = 0;
+
+    if (active_trace_file != NULL) {
+        fclose(active_trace_file);
+        active_trace_file = NULL;
+    }
+
+    clear_heap_tracker();
+    c0_trace_free_stdout();
 }
 
 /* -----------------------------------------------------------------------
@@ -230,10 +278,16 @@ static inline c0_value stack_peek(frame *fr) {
 }
 
 static inline uint8_t fetch_u8(frame *fr) {
+    if (fr->pc >= fr->code_len)
+        c0_abort("program counter %u out of bounds (code_length=%u)",
+                 (unsigned)fr->pc, (unsigned)fr->code_len);
     return fr->P[fr->pc++];
 }
 
 static inline uint16_t fetch_u16(frame *fr) {
+    if ((uint32_t)fr->pc + 2u > (uint32_t)fr->code_len)
+        c0_abort("program counter %u out of bounds reading 16-bit operand (code_length=%u)",
+                 (unsigned)fr->pc, (unsigned)fr->code_len);
     uint8_t c1 = fr->P[fr->pc++];
     uint8_t c2 = fr->P[fr->pc++];
     return (uint16_t)((c1 << 8) | c2);
@@ -242,13 +296,16 @@ static inline uint16_t fetch_u16(frame *fr) {
 /* -----------------------------------------------------------------------
  * C0 array helpers
  * --------------------------------------------------------------------- */
-static c0_array *alloc_array(int32_t count, int32_t elt_size) {
+c0_array *c0_alloc_array(int32_t count, int32_t elt_size) {
     if (count < 0)
         c0_abort("cannot allocate array with negative count %d", count);
+    if (elt_size < 0)
+        c0_abort("cannot allocate array with negative element size %d", elt_size);
     c0_array *a = (c0_array *)xmalloc(sizeof(c0_array));
     a->count    = count;
     a->elt_size = elt_size;
-    a->data     = xcalloc(count > 0 ? (size_t)count : 1, (size_t)elt_size);
+    a->data     = xcalloc(count > 0 ? (size_t)count : 1,
+                          elt_size > 0 ? (size_t)elt_size : 1);
     track_heap_alloc(HEAP_ARRAY, a, a->data, count, elt_size);
     return a;
 }
@@ -289,19 +346,20 @@ int execute_with_trace(bc0_file *bcf, const char *trace_path) {
     if (bcf->function_count == 0)
         c0_abort("no functions in bytecode file");
 
+    c0vm_cleanup();
+    c0_trace_clear_stdout();
+
     FILE *tf = NULL;
     if (trace_path != NULL) {
         tf = fopen(trace_path, "w");
         if (!tf) {
             fprintf(stderr, "Warning: could not open trace output '%s'\n", trace_path);
         }
+        active_trace_file = tf;
     }
 
     /* Initialize trace file header */
     if (tf) {
-        c0_trace_clear_stdout();
-        clear_heap_tracker();
-
         fprintf(tf, "{\n  \"functions\": [\n");
         for (uint16_t i = 0; i < bcf->function_count; i++) {
             function_info *fn = &bcf->function_pool[i];
@@ -325,15 +383,12 @@ int execute_with_trace(bc0_file *bcf, const char *trace_path) {
         fprintf(tf, "  ],\n  \"steps\": [\n");
     }
 
-    frame *call_stack[MAX_CALL_DEPTH];
-    int    call_depth = 0;
-
     const function_info *main_fn = &bcf->function_pool[0];
     if (main_fn->num_args != 0)
         c0_abort("_c0_main must take 0 arguments");
 
     frame *fr = make_frame(0, main_fn, NULL);
-    call_stack[call_depth++] = fr;
+    active_call_stack[active_call_depth++] = fr;
 
     size_t step_count = 0;
 
@@ -424,7 +479,7 @@ do_trace:
         uint16_t current_pc = fr->pc;
 
         /* Emit JSON trace step before executing instruction */
-        if (tf && step_count < MAX_TRACE_STEPS) {
+        if (tf && step_count < MAX_TRACE_STEPS && current_pc < fr->code_len) {
             char mbuf[128];
             format_instruction(fr->P, current_pc, NULL, mbuf, sizeof(mbuf));
 
@@ -451,8 +506,8 @@ do_trace:
 
             /* Call stack */
             fprintf(tf, "      \"call_stack\": [\n");
-            for (int d = 0; d < call_depth; d++) {
-                frame *f = call_stack[d];
+            for (int d = 0; d < active_call_depth; d++) {
+                frame *f = active_call_stack[d];
                 fprintf(tf, "        {\"fn_id\": %u, \"pc\": %u, \"locals\": [",
                         (unsigned)f->fn_id, (unsigned)f->pc);
                 for (uint16_t v = 0; v < f->num_vars; v++) {
@@ -465,7 +520,7 @@ do_trace:
                         fprintf(tf, "{\"type\": \"ptr\", \"addr\": \"%s\"}", pbuf);
                     }
                 }
-                fprintf(tf, "]}%s\n", (d + 1 < call_depth ? "," : ""));
+                fprintf(tf, "]}%s\n", (d + 1 < active_call_depth ? "," : ""));
             }
             fprintf(tf, "      ],\n");
 
@@ -550,12 +605,18 @@ do_trace:
 
         OP_CASE(VLOAD) {
             uint8_t i = fetch_u8(fr);
+            if (i >= fr->num_vars)
+                c0_abort("vload: local index %u out of range (num_vars=%u)",
+                         (unsigned)i, (unsigned)fr->num_vars);
             stack_push(fr, fr->V[i]);
             DISPATCH();
         }
 
         OP_CASE(VSTORE) {
             uint8_t  i = fetch_u8(fr);
+            if (i >= fr->num_vars)
+                c0_abort("vstore: local index %u out of range (num_vars=%u)",
+                         (unsigned)i, (unsigned)fr->num_vars);
             c0_value v = stack_pop(fr);
             fr->V[i]   = v;
             DISPATCH();
@@ -586,17 +647,17 @@ do_trace:
 
         OP_CASE(IADD) {
             c0_value y = stack_pop(fr), x = stack_pop(fr);
-            stack_push(fr, c0_int(x.payload.i + y.payload.i));
+            stack_push(fr, c0_int((int32_t)((uint32_t)x.payload.i + (uint32_t)y.payload.i)));
             DISPATCH();
         }
         OP_CASE(ISUB) {
             c0_value y = stack_pop(fr), x = stack_pop(fr);
-            stack_push(fr, c0_int(x.payload.i - y.payload.i));
+            stack_push(fr, c0_int((int32_t)((uint32_t)x.payload.i - (uint32_t)y.payload.i)));
             DISPATCH();
         }
         OP_CASE(IMUL) {
             c0_value y = stack_pop(fr), x = stack_pop(fr);
-            stack_push(fr, c0_int(x.payload.i * y.payload.i));
+            stack_push(fr, c0_int((int32_t)((uint32_t)x.payload.i * (uint32_t)y.payload.i)));
             DISPATCH();
         }
         OP_CASE(IDIV) {
@@ -617,7 +678,7 @@ do_trace:
         }
         OP_CASE(INEG) {
             c0_value x = stack_pop(fr);
-            stack_push(fr, c0_int(-x.payload.i));
+            stack_push(fr, c0_int((int32_t)(0u - (uint32_t)x.payload.i)));
             DISPATCH();
         }
 
@@ -764,6 +825,7 @@ do_trace:
             uint16_t off = (uint16_t)((o1 << 8) | o2);
             c0_value ptr = stack_pop(fr);
             c0_check_null(ptr.payload.p);
+            check_struct_field_bounds(ptr.payload.p, off, sizeof(c0_value), "getfield");
             void *field_addr = (char *)ptr.payload.p + off;
             c0_value stored;
             memcpy(&stored, field_addr, sizeof(c0_value));
@@ -777,6 +839,7 @@ do_trace:
             c0_value val = stack_pop(fr);
             c0_value ptr = stack_pop(fr);
             c0_check_null(ptr.payload.p);
+            check_struct_field_bounds(ptr.payload.p, off, sizeof(c0_value), "putfield");
             void *field_addr = (char *)ptr.payload.p + off;
             memcpy(field_addr, &val, sizeof(c0_value));
             DISPATCH();
@@ -793,7 +856,7 @@ do_trace:
             uint8_t  s     = fetch_u8(fr);
             c0_value cnt_v = stack_pop(fr);
             int32_t  count = cnt_v.payload.i;
-            c0_array *arr  = alloc_array(count, (int32_t)s);
+            c0_array *arr  = c0_alloc_array(count, (int32_t)s);
             stack_push(fr, c0_ptr((void *)arr));
             DISPATCH();
         }
@@ -822,18 +885,20 @@ do_trace:
                          (unsigned)fidx);
             const function_info *callee = &bcf->function_pool[fidx];
 
+            if (active_call_depth >= MAX_CALL_DEPTH)
+                c0_abort("call stack overflow (max depth %d)", MAX_CALL_DEPTH);
+
             uint16_t nargs = callee->num_args;
             c0_value *args = (c0_value *)xmalloc(
                 (nargs > 0 ? nargs : 1) * sizeof(c0_value));
+            active_tmp_args = args;
             for (int i = (int)nargs - 1; i >= 0; i--)
                 args[i] = stack_pop(fr);
 
-            if (call_depth >= MAX_CALL_DEPTH)
-                c0_abort("call stack overflow (max depth %d)", MAX_CALL_DEPTH);
-
             fr = make_frame(fidx, callee, args);
-            call_stack[call_depth++] = fr;
+            active_call_stack[active_call_depth++] = fr;
             free(args);
+            active_tmp_args = NULL;
             DISPATCH();
         }
 
@@ -851,11 +916,13 @@ do_trace:
             uint16_t nargs = ni->num_args;
             c0_value *args = (c0_value *)xmalloc(
                 (nargs > 0 ? nargs : 1) * sizeof(c0_value));
+            active_tmp_args = args;
             for (int i = (int)nargs - 1; i >= 0; i--)
                 args[i] = stack_pop(fr);
 
             c0_value retval = c0_native_table[idx](args);
             free(args);
+            active_tmp_args = NULL;
 
             stack_push(fr, retval);
             DISPATCH();
@@ -865,18 +932,20 @@ do_trace:
             c0_value retval = stack_pop(fr);
 
             free_frame(fr);
-            call_depth--;
+            active_call_stack[--active_call_depth] = NULL;
 
-            if (call_depth == 0) {
+            if (active_call_depth == 0) {
+                int32_t ret = retval.payload.i;
                 if (tf) {
-                    fprintf(tf, "\n  ],\n  \"return_value\": %d\n}\n", (int)retval.payload.i);
+                    fprintf(tf, "\n  ],\n  \"return_value\": %d\n}\n", (int)ret);
                     fclose(tf);
+                    active_trace_file = NULL;
                 }
-                clear_heap_tracker();
-                return retval.payload.i;
+                c0vm_cleanup();
+                return ret;
             }
 
-            fr = call_stack[call_depth - 1];
+            fr = active_call_stack[active_call_depth - 1];
             stack_push(fr, retval);
             DISPATCH();
         }
@@ -886,7 +955,6 @@ do_trace:
             const char *msg = (msg_v.kind == C0_POINTER && msg_v.payload.p)
                               ? (const char *)msg_v.payload.p
                               : "(no message)";
-            if (tf) fclose(tf);
             c0_abort("user-level abort: %s", msg);
             DISPATCH();
         }
@@ -903,7 +971,6 @@ do_trace:
 #else
         default:
 #endif
-            if (tf) fclose(tf);
             c0_abort("unknown opcode 0x%02X at pc=%u", op,
                      (unsigned)(fr->pc - 1));
 
@@ -912,6 +979,6 @@ do_trace:
     }
 #endif
 
-    if (tf) fclose(tf);
+    c0vm_cleanup();
     return -1;
 }

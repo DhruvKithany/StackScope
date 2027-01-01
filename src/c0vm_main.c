@@ -30,9 +30,9 @@ static void print_usage(const char *prog) {
 }
 
 int main(int argc, char *argv[]) {
-    bool disasm_mode = false;
+    volatile bool disasm_mode = false;
     const char * volatile trace_path = NULL;
-    const char *bc0_path = NULL;
+    const char * volatile bc0_path = NULL;
 
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "-d") == 0 || strcmp(argv[i], "--disasm") == 0) {
@@ -53,24 +53,26 @@ int main(int argc, char *argv[]) {
         return EXIT_FAILURE;
     }
 
-    /* Parse the bytecode file */
-    bc0_file *bcf = read_bc0_file(bc0_path);
-    if (bcf == NULL) {
-        fprintf(stderr, "Error: could not read bytecode file '%s'\n", bc0_path);
-        return EXIT_FAILURE;
-    }
-
-    /* Disassembly mode */
-    if (disasm_mode) {
-        disassemble(bcf);
-        free_bc0_file(bcf);
-        return EXIT_SUCCESS;
-    }
-
+    bc0_file * volatile bcf = NULL;
     int result = 0;
 
-    /* Catch any runtime errors from execute() */
+    /* Install setjmp handler before file parsing so reader/VM aborts unwind safely */
     if (setjmp(c0vm_error_buf) == 0) {
+        /* Parse the bytecode file */
+        bc0_file *parsed = read_bc0_file(bc0_path);
+        if (parsed == NULL) {
+            fprintf(stderr, "Error: could not read bytecode file '%s'\n", bc0_path);
+            return EXIT_FAILURE;
+        }
+        bcf = parsed;
+
+        /* Disassembly mode */
+        if (disasm_mode) {
+            disassemble(bcf);
+            free_bc0_file(bcf);
+            return EXIT_SUCCESS;
+        }
+
         /* Normal path: execute the program */
         result = execute_with_trace(bcf, trace_path);
         printf("Program exited with return value %d\n", result);
@@ -78,12 +80,15 @@ int main(int argc, char *argv[]) {
             printf("Execution trace saved to: %s\n", trace_path);
         }
     } else {
-        /* Error path: execute() called c0_abort() */
+        /* Error path: read_bc0_file() or execute_with_trace() called longjmp */
         fprintf(stderr, "Execution aborted.\n");
+        c0vm_cleanup();
+        bc0_reader_cleanup();
         free_bc0_file(bcf);
         return EXIT_FAILURE;
     }
 
+    c0vm_cleanup();
     free_bc0_file(bcf);
     return EXIT_SUCCESS;
 }

@@ -76,5 +76,6 @@ c0_value c0_args_argv(c0_value *args);
 void        c0_trace_append_stdout(const char *str);
 const char *c0_trace_get_stdout_snapshot(void);
 void        c0_trace_clear_stdout(void);
+void        c0_trace_free_stdout(void);
 
 #endif /* C0_NATIVE_H */
