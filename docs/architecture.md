@@ -151,7 +151,7 @@ do_isub:
     // execute isub
     DISPATCH();
 ```
-- **Why it's faster**: Each instruction ends with its own indirect branch directly to the next instruction's handler. CPU branch target buffers (BTB) can predict bytecode sequences (e.g. `vload` followed by `iadd`) with significantly higher accuracy, yielding 15–30% speedups.
+- **Measured behavior (implemented via `-DUSE_COMPUTED_GOTO`)**: Although direct threading often improves BTB prediction on diverse bytecode streams, in our `tests/benchmark_dispatch.py` Run C benchmark (1M-iteration ALU loop, Intel Core i7-12700H, Windows 11, MinGW GCC `-O2`), the compact L1-resident `switch` jump table measured **26.94 ms (556.8 MIPS)** vs computed-goto **35.40 ms (423.7 MIPS)** — switch was **+31.4% higher throughput**. Computed-goto is therefore kept opt-in behind `-DUSE_COMPUTED_GOTO`.
 
 ---
 
@@ -173,7 +173,9 @@ C does not have built-in exception handling (`try` / `catch`). In a virtual mach
    ```
 2. When any instruction encounters an invalid state:
    ```c
-   #define c0_assert(cond, fmt, ...) \
-       do { if (!(cond)) { fprintf(stderr, fmt, ##__VA_ARGS__); longjmp(c0vm_error_buf, 1); } } while (0)
+   #define c0_abort(...) \
+       do { fprintf(stderr, "\nC0 VM runtime error: "); fprintf(stderr, __VA_ARGS__); fputc('\n', stderr); longjmp(c0vm_error_buf, 1); } while (0)
+   #define c0_assert(cond, ...) \
+       do { if (!(cond)) c0_abort(__VA_ARGS__); } while (0)
    ```
 3. This unwinds the entire C call stack instantly, restores control to `main`, prevents undefined behavior, and allows proper cleanup of host resources.

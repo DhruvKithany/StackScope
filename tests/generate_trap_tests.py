@@ -2,8 +2,8 @@
 """
 generate_trap_tests.py - Comprehensive opcode and runtime trap suite generator.
 Generates binary .bc0 test files covering:
-  1. All 16 VM runtime trap conditions (exit code 1, verified stderr message)
-  2. Full coverage of all 45 bytecode opcodes (arithmetic, branches, structs, arrays, pointers)
+  1. All 21 VM runtime trap tests across 12 trap classes (exit code 1, verified stderr message)
+  2. Full coverage of all 55 defined bytecode opcodes (53 active + 2 no-op tag stubs)
   3. Dynamic operand stack reallocation (sp >= s_size)
   4. Heap structure and character array tracing (-t mode)
   5. Full bytecode disassembler coverage (-d mode)

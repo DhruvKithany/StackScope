@@ -113,10 +113,53 @@ def run_diff_tests():
         if cc0_type:
             ref_bc0 = os.path.join(corpus_dir, f"{base}.ref.bc0")
             ref_bin = os.path.join(corpus_dir, f"{base}.ref_native")
-            # Run cc0 -b and cc0 native
-            # (Executed via native or WSL depending on cc0_type)
-            # compare stdout and returncode
-            pass
+            try:
+                def _cc0_cmd(args):
+                    if cc0_type == "wsl":
+                        wsl_args = []
+                        for a in args:
+                            if os.path.isabs(a):
+                                conv = subprocess.run(["wsl", "wslpath", "-a", a],
+                                                      capture_output=True, text=True)
+                                wsl_args.append(conv.stdout.strip() if conv.returncode == 0 else a)
+                            else:
+                                wsl_args.append(a)
+                        return ["wsl", cc0_path] + wsl_args
+                    return [cc0_path] + args
+
+                def _run_bin(path):
+                    if cc0_type == "wsl":
+                        conv = subprocess.run(["wsl", "wslpath", "-a", path],
+                                              capture_output=True, text=True)
+                        target = conv.stdout.strip() if conv.returncode == 0 else path
+                        return subprocess.run(["wsl", target], capture_output=True, text=True)
+                    return subprocess.run([path], capture_output=True, text=True)
+
+                r_bc = subprocess.run(_cc0_cmd(["-b", prog_path, "-o", ref_bc0]),
+                                      capture_output=True, text=True)
+                r_nat = subprocess.run(_cc0_cmd([prog_path, "-o", ref_bin]),
+                                       capture_output=True, text=True)
+                if r_bc.returncode != 0 or r_nat.returncode != 0:
+                    comp_a_status = "CC0 ERR"
+                else:
+                    vm_res = subprocess.run([c0vm, ref_bc0], capture_output=True, text=True)
+                    nat_res = _run_bin(ref_bin)
+                    vm_out = vm_res.stdout.replace("\r\n", "\n")
+                    nat_out = nat_res.stdout.replace("\r\n", "\n")
+                    vm_ok = (vm_res.returncode == nat_res.returncode) and (
+                        base.startswith("trap_") or vm_out == nat_out
+                    )
+                    if vm_ok:
+                        comp_a_status = "PASS"
+                        vm_matches += 1
+                    else:
+                        comp_a_status = "MISMATCH"
+                        if not note:
+                            note = f"vm={vm_res.returncode} ref={nat_res.returncode}"
+            finally:
+                for tmp_p in (ref_bc0, ref_bin):
+                    if os.path.exists(tmp_p):
+                        os.remove(tmp_p)
         else:
             comp_a_status = "SKIP (NO CC0)"
 
@@ -128,7 +171,9 @@ def run_diff_tests():
 
     print("-" * 80)
     print(f"Summary: Compiler (c0c.py -> c0vm): {comp_matches}/{total} passed ({comp_unsupported} unsupported)")
-    if not cc0_type:
+    if cc0_type:
+        print(f"Summary: Comparison A (ref bc0 on c0vm vs ref cc0): {vm_matches}/{total} matched")
+    else:
         print("Comparison A against reference cc0 skipped (cc0 not installed).")
 
 if __name__ == "__main__":

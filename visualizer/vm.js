@@ -2,10 +2,10 @@
  * StackScope In-Browser C0 Bytecode Toolchain (vm.js)
  * Zero-dependency vanilla JS implementation:
  *   - BC0Parser        : Big-endian .bc0 binary loader (magic 0xC0C0FFEE)
- *   - C0Disassembler   : 45-opcode disassembler matching src/c0vm_disasm.c
+ *   - C0Disassembler   : 55-opcode disassembler matching src/c0vm_disasm.c
  *   - C0Compiler       : C0-subset -> .bc0 compiler (functions, recursion, loops,
  *                        conditionals, bitwise, strings, natives, int[] arrays)
- *   - C0VM             : Live 45-opcode bytecode interpreter with deterministic
+ *   - C0VM             : Live 55-opcode bytecode interpreter with deterministic
  *                        symbolic heap IDs (heap#N, heap#N[i], str#offset, NULL),
  *                        pre-execution trace snapshots, runtime trap checking,
  *                        and fast non-tracing mode for live browser benchmarks.
@@ -755,7 +755,7 @@
       };
     }
 
-    // Tracing path (full 45 opcodes, deterministic symbolic heap IDs)
+    // Tracing path (full 55 opcodes, deterministic symbolic heap IDs)
     let fr = makeFrame(0, mainFn, null);
     const callStack = [fr];
     let returnValue = 0;
