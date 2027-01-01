@@ -206,6 +206,8 @@ The standalone web app ([`visualizer/index.html`](visualizer/index.html), hosted
 
 ## Automated Tests & Coverage
 
+See [`tests/README.md`](tests/README.md) for a script-by-script map of the test suite and coverage reproduction commands.
+
 - **`python3 run_all_tests.py` — `48/48 PASSED`**: 14 bytecode unit tests (`tests/*.bc0`, incl. `opcode_full`), 5 `.c0` compiler tests (`tests/c0/*.c0`), 5 examples (`examples/*.c0`), 21 trap tests (`tests/traps/*.bc0`, 12 trap classes), 1 `stack_grow` dynamic resize test, and 2 CLI tests (`-d`, `-t`).
 - **Targeted audit regressions — `17/17 PASSED`**: Verified truncated/empty/partial-function/bad-magic `.bc0` handling under `setjmp`, `c0_string_to_chararray` `c0_array` round-trip + trace `elt_size: 1`, `VLOAD`/`VSTORE`/`fetch_u8`/`fetch_u16`/`GETFIELD`/`PUTFIELD` bounds traps, wrapping `IADD`/`ISUB`/`IMUL`/`INEG`, and trace file closure on abort.
 - **`python3 tests/test_trace_correctness.py` — `PASS`**: Validates frame discipline, `locals` count == `num_vars`, symbolic-only heap IDs, and snapshot immutability across all 5 demo traces.

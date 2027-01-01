@@ -69,12 +69,14 @@ struct frame {
     uint16_t  fn_id;    /* Index in function_pool */
     uint8_t  *P;        /* Pointer to bytecode array */
     uint16_t  pc;       /* Program counter */
+    uint16_t  code_len; /* Byte length of P (used for fetch/branch bounds checks) */
     c0_value *V;        /* Local variables array: V[0..num_vars-1] */
     uint16_t  num_vars; /* Total local slots (parameters + local variables) */
     c0_value *S;        /* Operand stack */
     int32_t   sp;       /* Stack pointer (index of next free slot) */
     int32_t   s_size;   /* Current allocated capacity of S */
 };
+/* sizeof(struct frame) == 56 B on LP64/LLP64 (40 B payload + 16 B alignment padding) */
 ```
 - When a function calls another (`INVOKESTATIC`), the caller pushes arguments onto its operand stack.
 - The VM pops those arguments in reverse order, allocates a new frame, stores them into `V[0..num_args-1]`, and pushes the caller frame onto `call_stack`.
@@ -96,7 +98,13 @@ struct frame {
       void    *data;     /* Contiguous element store */
   } c0_array;
   ```
-- **Bounds Checking**: Every array access (`AADDS`) verifies $0 \le \text{index} < \text{count}$. Out-of-bounds access triggers an immediate safe abort via `longjmp`.
+- **Bounds Checking & Defined Arithmetic**:
+  - `fetch_u8` / `fetch_u16` validate `pc` against `frame.code_len` before reading opcode or immediate bytes.
+  - `VLOAD` / `VSTORE` validate local index `< frame.num_vars`.
+  - `AADDS` verifies $0 \le \text{index} < \text{count}$ on `c0_array` headers; `GETFIELD` / `PUTFIELD` validate tracked `HEAP_STRUCT` allocations and `off + 16 <= size`.
+  - `IADD` / `ISUB` / `IMUL` / `INEG` compute via `(int32_t)((uint32_t)x op (uint32_t)y)` so two's-complement wrapping is strictly defined in ISO C11 (no signed-overflow UB).
+  - `c0_string_to_chararray` returns a tracked `c0_array` allocated via `c0_alloc_array()` so it is compatible with `AADDS`, `ARRAYLENGTH`, and `c0_string_from_chararray`.
+  - Any runtime violation triggers a safe abort via `longjmp(c0vm_error_buf, 1)`.
 
 ---
 
@@ -152,6 +160,7 @@ do_isub:
     DISPATCH();
 ```
 - **Measured behavior (implemented via `-DUSE_COMPUTED_GOTO`)**: Although direct threading often improves BTB prediction on diverse bytecode streams, in our `tests/benchmark_dispatch.py` Run C benchmark (1M-iteration ALU loop, Intel Core i7-12700H, Windows 11, MinGW GCC `-O2`), the compact L1-resident `switch` jump table measured **26.94 ms (556.8 MIPS)** vs computed-goto **35.40 ms (423.7 MIPS)** — switch was **+31.4% higher throughput**. Computed-goto is therefore kept opt-in behind `-DUSE_COMPUTED_GOTO`.
+- **Interpretation caveat**: Run C reports wall-clock median throughput from `benchmark_dispatch.py`, **not** hardware performance-counter (IPC/branch-miss/cache-miss) attribution. Small workloads under ~6.5 ms are dominated by fresh-process startup overhead on Windows.
 
 ---
 
@@ -160,14 +169,18 @@ do_isub:
 C does not have built-in exception handling (`try` / `catch`). In a virtual machine, invalid user code (such as array out-of-bounds or division by zero) must **not** crash the host process with a segmentation fault.
 
 ### The C0VM Solution:
-1. At the entry point (`main`), we initialize a jump buffer:
+1. At the entry point (`main`), we initialize a jump buffer **before** calling `read_bc0_file()`, so even truncated or corrupt `.bc0` inputs unwind cleanly instead of calling `longjmp` on an uninitialized `jmp_buf`. Local variables inspected after `setjmp` (`disasm_mode`, `bc0_path`, `trace_path`, `bcf`) are marked `volatile` per ISO C11.
    ```c
    if (setjmp(c0vm_error_buf) == 0) {
+       bcf = read_bc0_file(bc0_path);
        result = execute(bcf);
    } else {
-       // Catches any runtime error anywhere deep in the call stack
-       fprintf(stderr, "Execution safely aborted.\n");
+       // Catches any parse or runtime error anywhere deep in the call stack
+       c0vm_cleanup();
+       bc0_reader_cleanup();
+       c0_trace_free_stdout();
        free_bc0_file(bcf);
+       fprintf(stderr, "Execution safely aborted.\n");
        return EXIT_FAILURE;
    }
    ```
@@ -178,4 +191,18 @@ C does not have built-in exception handling (`try` / `catch`). In a virtual mach
    #define c0_assert(cond, ...) \
        do { if (!(cond)) c0_abort(__VA_ARGS__); } while (0)
    ```
-3. This unwinds the entire C call stack instantly, restores control to `main`, prevents undefined behavior, and allows proper cleanup of host resources.
+3. This unwinds the entire C call stack instantly, restores control to `main`, prevents undefined behavior, and frees active frames, tracked heap allocations (`NEW` / `NEWARRAY` / `c0_string_to_chararray`), tracker nodes, open trace `FILE *`, and the stdout buffer via `c0vm_cleanup()` and `bc0_reader_cleanup()`.
+
+---
+
+## 6. Two-VM Split & Visualizer Packaging Tradeoffs
+
+StackScope deliberately maintains **two separate VM implementations**:
+
+1. **Native C11 VM (`src/`, `include/`)**: Portable `-std=c11` bytecode engine compiled to `c0vm` (**102,635 B / 100.2 KiB** `-O2` switch), used for CLI execution, disassembly, trace export, `48/48` + `17/17` tests, and offline native benchmarks (**525.3–556.8 MIPS** on i7-12700H).
+2. **In-Browser JS VM (`visualizer/vm.js`)**: Separate JavaScript C0-subset compiler and `.bc0` interpreter running live in the visitor's browser — **not** WebAssembly and **not** native C11 pointers. Enables instant interactive editing, stepping, breakpoints, and trace generation with zero server or toolchain.
+
+### Static Deployment Tradeoffs
+
+- **`visualizer/index.html` (`~156 KB`, zero-build single-file app)**: Kept intentionally self-contained (inline CSS + JS, zero bundler, zero CDN dependencies) so `.github/workflows/deploy-pages.yml` deploys `./visualizer` directly to GitHub Pages with no build step and no external runtime failure modes.
+- **`visualizer/demos.js` (`771,334 B`)**: Generated JS bundle duplicating the 5 demo traces under `visualizer/traces/*.json` (where `collatz.json` alone is `1,053,297 B`). Committed so Pages serves precomputed traces cleanly via `<script>` without `fetch()`/CORS issues on `file://` opens.

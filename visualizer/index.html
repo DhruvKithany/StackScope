@@ -1374,14 +1374,52 @@
       .hero-controls-row { flex-direction: column; align-items: stretch; gap: 5px; }
       .control-cluster { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; width: 100%; }
       .control-divider { display: none; }
-      .control-cluster .btn-icon { justify-content: center; padding: 0 4px; }
+      .control-cluster .btn-icon { justify-content: center; padding: 0 4px; min-height: 40px; }
       .hero-right { justify-content: space-between; min-width: 0; max-width: 100%; }
+      .hero-controls-row {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 40;
+        background: #ffffff;
+        border-top: 1px solid var(--border-strong);
+        padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+        box-shadow: 0 -2px 8px rgba(15, 23, 42, 0.08);
+      }
+      body { padding-bottom: 126px; }
+      .keys-footer { display: none; }
       .step-counter { min-width: auto; }
       .instruction-card { flex-direction: column; align-items: flex-start; gap: 3px; padding: 4px 10px; width: 100%; max-width: 100%; }
       .instruction-left { flex-wrap: wrap; overflow: visible; }
       .instruction-desc { white-space: normal; }
       .modal-backdrop { padding: 8px; }
       .modal-box { max-height: 92vh; }
+    }
+
+    .keys-footer {
+      height: 24px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 12px;
+      background: var(--surface-well);
+      border-top: 1px solid var(--border-hairline);
+      font-family: var(--font-mono);
+      font-size: var(--fs-ui);
+      color: var(--text-muted);
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .keys-footer kbd {
+      font-family: var(--font-mono);
+      font-size: var(--fs-ui);
+      color: var(--text-secondary);
+      background: #ffffff;
+      border: 1px solid var(--border-hairline);
+      padding: 0 4px;
     }
   </style>
 </head>
@@ -1602,6 +1640,11 @@
     </div>
   </main>
 
+  <footer class="keys-footer" aria-label="Keyboard shortcuts">
+    <span><kbd>←</kbd>/<kbd>→</kbd> or <kbd>p</kbd>/<kbd>n</kbd> step · <kbd>b</kbd> breakpoint · <kbd>o</kbd> over · <kbd>i</kbd> into · <kbd>u</kbd> out · <kbd>space</kbd> play/pause · <kbd>r</kbd> reset · <kbd>esc</kbd> close</span>
+    <span>cap: 10,000 steps · 1,024 depth</span>
+  </footer>
+
   <div class="timeline-tooltip" id="timelineTooltip"></div>
 
   <!-- Modal 1: C0 Subset Editor & Live Compiler -->
@@ -1752,7 +1795,7 @@
           </div>
 
           <h3>2. Offline native C11 reference benchmarks (not run in browser)</h3>
-          <p>Recorded offline on <strong>Intel Core i7-12700H (2.30 GHz), Windows 11, MinGW GCC (<code>-std=c11</code>)</strong>, <strong>median of 15 runs</strong>. Binary sizes: <code>96.3 KB</code> (<code>-O2</code> switch), <code>99.8 KB</code> (<code>-O2</code> computed-goto).</p>
+          <p>Recorded offline on <strong>Intel Core i7-12700H (2.30 GHz), Windows 11, MinGW GCC (<code>-std=c11</code>)</strong>, <strong>median of 15 runs</strong>. Current <code>-O2</code> switch binary: <code>102,635 B (100.2 KiB)</code> (<code>a5d3e84</code>; Runs A–C were recorded on the prior <code>96.3 KB</code> switch / <code>99.8 KB</code> computed-goto binaries).</p>
           <table class="spec-grid-table">
             <thead>
               <tr>
@@ -2124,7 +2167,7 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
           isTrap = true;
           parts.push(`Trap at cycle ${currentTrace.steps.length - 1}: ${currentTrace.trap_error} (no return value)`);
         } else if (currentTrace.truncated) {
-          parts.push(`Trace capped at ${currentTrace.steps.length} steps (${currentTrace.steps.length - 1} cycles) — execution did not terminate; no return value`);
+          parts.push(`Trace capped at ${currentTrace.steps.length} steps (${currentTrace.steps.length - 1} cycles; cap: 10,000 steps / 1,024 depth) — execution did not terminate; no return value`);
         }
         if (lastClampMessage) parts.push(lastClampMessage);
 
@@ -3548,13 +3591,13 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
               const medMips = (ops / (medMs / 1000)) / 1e6;
               benchResultArea.innerHTML = `
                 <div class="bench-result-grid">
-                  <div class="bench-stat"><div class="bench-stat-val">${medMs.toFixed(2)} ms</div><div class="bench-stat-lbl">Median time (5 runs)</div></div>
+                  <div class="bench-stat"><div class="bench-stat-val">${medMs.toFixed(1)} ms</div><div class="bench-stat-lbl">Median time (5 runs)</div></div>
                   <div class="bench-stat"><div class="bench-stat-val">${medMips.toFixed(1)} MIPS</div><div class="bench-stat-lbl">Median throughput</div></div>
-                  <div class="bench-stat"><div class="bench-stat-val">${minMs.toFixed(2)}–${maxMs.toFixed(2)} ms</div><div class="bench-stat-lbl">Range (min–max)</div></div>
+                  <div class="bench-stat"><div class="bench-stat-val">${minMs.toFixed(1)}–${maxMs.toFixed(1)} ms</div><div class="bench-stat-lbl">Range (min–max)</div></div>
                   <div class="bench-stat"><div class="bench-stat-val">${ops.toLocaleString()}</div><div class="bench-stat-lbl">Bytecode ops</div></div>
                 </div>
                 <div style="margin-top: 6px; font-family: var(--font-mono); color: var(--text-muted);">
-                  Live ${escapeHtml(detectBrowserLabel())} · sum_loop(${iters.toLocaleString()}) = ${retVal} · runs: [${samples.map(s => s.toFixed(2)).join(', ')}] ms
+                  JS interpreter (not native C11) · device-measured · ${escapeHtml(detectBrowserLabel())} · sum_loop(${iters.toLocaleString()}) = ${retVal} · ${ops.toLocaleString()} ops · runs: [${samples.map(s => s.toFixed(1)).join(', ')}] ms
                 </div>
               `;
             } finally {
@@ -3573,8 +3616,15 @@ imul         # Pop (a + b), c -> Push ((a + b) * c)</pre>
         if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || e.target.isContentEditable) return;
 
         if (e.code === 'Space') { e.preventDefault(); if (isPlaying) pause(); else play(); }
-        else if (e.code === 'ArrowRight') { e.preventDefault(); if (!btnNext.disabled) btnNext.click(); }
-        else if (e.code === 'ArrowLeft') { e.preventDefault(); if (!btnPrev.disabled) btnPrev.click(); }
+        else if (e.code === 'ArrowRight' || (e.code === 'KeyN' && !e.ctrlKey && !e.metaKey && !e.altKey)) { e.preventDefault(); if (!btnNext.disabled) btnNext.click(); }
+        else if (e.code === 'ArrowLeft' || (e.code === 'KeyP' && !e.ctrlKey && !e.metaKey && !e.altKey)) { e.preventDefault(); if (!btnPrev.disabled) btnPrev.click(); }
+        else if (e.code === 'KeyB' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          e.preventDefault();
+          if (currentTrace && currentTrace.steps && currentTrace.steps[currentStepIdx]) {
+            const st = currentTrace.steps[currentStepIdx];
+            toggleBreakpoint(st.fn_id, st.pc);
+          }
+        }
         else if (e.code === 'Home') { e.preventDefault(); if (!btnReset.disabled) btnReset.click(); }
         else if (e.code === 'End') { e.preventDefault(); if (!btnEnd.disabled) btnEnd.click(); }
         else if (e.code === 'KeyR' && !e.ctrlKey && !e.metaKey && !e.altKey) { if (!btnReset.disabled) btnReset.click(); }
